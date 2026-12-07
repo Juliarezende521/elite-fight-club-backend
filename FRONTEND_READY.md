@@ -23,13 +23,12 @@ Authorization: Bearer <firebase_id_token>
 Perfis usados pelo backend:
 
 - `ADMIN`: acesso administrativo completo da propria academia.
-- `PROFESSOR`: operacao de agenda, alunos, graduacao, presencas e consultas permitidas.
+- `PROFESSOR`: operacao de agenda, alunos, graduacao, presencas e consultas permitidas. Sem acesso ao financeiro administrativo (decisao DN5).
 - `ALUNO`: consulta e operacao apenas dos proprios dados.
 
 Rotas publicas conhecidas:
 
-- `POST /auth/registrar`
-- `POST /api/webhooks/pagamentos/asaas`
+- `POST /api/webhooks/pagamentos/asaas` (protegida pelo token do Asaas)
 - `GET /api/certificados/validar/{codigo}`
 
 ## Ordem Recomendada para o Frontend
@@ -158,9 +157,95 @@ O frontend deve exibir `message` para o usuario e, quando existir, mapear `field
 - Segredos do Asaas, Firebase e banco devem permanecer fora do repositorio.
 - O relatorio completo de revisao e melhorias futuras esta em `BACKEND_REVIEW_REPORT.md`.
 
+## Atualizacao de seguranca - cards S1 + S2 + S3 (30/11/2026)
+
+Esta secao prevalece sobre o inventario abaixo, que e historico.
+
+Regras:
+
+- Financeiro administrativo (faturas, pagamentos, relatorios financeiros, preferencia de pagamento de terceiros): somente `ADMIN` (`PermissaoService.exigirAcessoFinanceiro()`).
+- `ALUNO` acessa somente as proprias faturas, pagamentos e cadastro.
+- `PROFESSOR` lista e consulta alunos sem `valorMensalidade` e `diaVencimento` (vem `null`), ve o dashboard do aluno sem `financeiro` e `preferenciaPagamento`, e nao ve notificacoes financeiras no relatorio.
+
+Novo endpoint:
+
+- `GET /api/alunos/me/faturas` (ALUNO) -> `List<FaturaResponse>`. O front do aluno deve usar esta rota.
+
+Rotas desativadas (410 para ADMIN, 403 para os demais):
+
+- `/aulas/**`, `/aulas_particulares/**`, `/horarios/**`, `/turmas/**`, `/campeonatos/**`, `/dashboard-preferencias/**`.
+- `/api/checkins/**`, exceto `POST /api/checkins/registrar`.
+
+Rotas restritas a ADMIN/PROFESSOR:
+
+- `GET /api/alunos`, `/api/alunos/modalidade/{id}`, `/api/alunos/tipo-modalidade/{tipo}`.
+- `GET /api/eventos-graduacao`, `/{id}`, `/{id}/convites`, `/{id}/inscricoes` (aluno usa `/api/alunos/me/eventos-graduacao`).
+- `GET /api/graduacoes/elegiveis`, `GET /api/agenda/professores/{id}`, `GET /api/aulas/professores/{id}` e `/semana`, `GET /api/aulas/{turmas|personais}/{id}/sessao-check-in`.
+
+Rotas com regra de dono:
+
+- `GET /api/alunos/{id}`: ADMIN/PROFESSOR ou o proprio aluno.
+- `GET /api/faturas/aluno/{alunoId}`, `GET /api/faturas/{id}/pagamentos`, `POST /api/faturas/{id}/pix`: ADMIN ou o proprio aluno.
+
+Rotas somente ADMIN (antes ADMIN/PROFESSOR ou qualquer perfil):
+
+- `GET /api/faturas`, `POST /api/faturas/aluno/{id}/mensal/{mes}`, `POST /api/faturas/mensais/{mes}`, `PATCH /api/faturas/{id}/cancelar`.
+- `GET /api/relatorios/financeiro/*`, `GET /api/alunos/{id}/preferencia-pagamento`.
+
+Contratos alterados (entidade JPA -> DTO):
+
+| Rotas | Antes | Depois |
+| --- | --- | --- |
+| `/api/alunos` (GET, POST, PUT, `/{id}`, `/modalidades`, `/modalidade/*`, `/tipo-modalidade/*`) | `Aluno` | `AlunoResponse` (sem `firebaseUid`, `asaasCustomerId`, `academia`, `graduacaoEntidade`; `graduacaoAtual` resumida) |
+| `/api/faturas/**`, `/api/alunos/me/faturas` | `Fatura` | `FaturaResponse` (`alunoId`, `alunoNome` no lugar de `aluno`) |
+| `GET /api/faturas/{id}/pagamentos`, `POST .../pagamento-manual` | `Pagamento` | `PagamentoResponse` |
+| `/modalidades` | `Modalidade` | `ModalidadeResponse` |
+| `/api/planos` | `Plano` | `PlanoResponse` |
+| `POST/DELETE` de reserva | `ReservaAula` | `ReservaAulaResponse` |
+| `POST /api/checkins/registrar` | `CheckIn` | `CheckInResponse` |
+
+Outras mudancas:
+
+- `POST /modalidades` ignora `id` no corpo (antes podia sobrescrever modalidade existente, inclusive de outra academia).
+- `PATCH /modalidades/{id}` retorna 403 para nao-ADMIN (antes 404).
+- `@JsonIgnore` em `Aluno.firebaseUid`, `Aluno.asaasCustomerId`, `Usuario.firebaseUid` e `Academia.codigoCheckInPublico`.
+
+Decisao N10 (professor e valores):
+
+- `POST /api/alunos` por PROFESSOR: `planoId` obrigatorio (plano ativo); `valorMensalidade` pode ser omitido e vem do plano; valor diferente do plano -> 403. A primeira fatura continua sendo gerada.
+- `PUT /api/alunos/{id}` por PROFESSOR: omitir `valorMensalidade`, `diaVencimento` e `planoId` mantem os valores atuais; enviar valor diferente -> 403. Para ADMIN, `valorMensalidade` e `diaVencimento` continuam obrigatorios (agora validados no service: 400 `BUSINESS_ERROR` em vez de 400 `VALIDATION_ERROR` quando ausentes).
+- `POST/PUT /api/planos`, `PATCH /api/planos/{id}/status`: somente ADMIN. Leitura continua livre.
+
+Decisao N11 (graduacao):
+
+- PROFESSOR ve o preco de inscricao (valor do evento e das prajieds).
+- `GET /api/relatorios/graduacoes/financeiro`: somente ADMIN.
+- `GET /api/eventos-graduacao/{id}/relatorio`, `/relatorio/participantes`, `/painel` e `GET /api/relatorios/graduacoes`: para PROFESSOR, campos de pagamento e arrecadacao vem `null` (`receita*`, `taxas*`, `valores*`, `inscricoesPagas`, `inscricoesPendentes`, `pagos`, `totalPagos`, `statusPagamento`, `pagoEm`, `taxaPagamento`, `valorLiquido`).
+- Filtro `statusPagamento` no relatorio de participantes: somente ADMIN (403 para PROFESSOR).
+
+Regra geral (PROFESSOR sem autonomia financeira ou contratual) e decisoes N12-N15:
+
+- N12: `Plano` ganhou `diaVencimentoPadrao` (1-28, opcional; migration `V23__plano_dia_vencimento_padrao.sql`). PROFESSOR nao envia `diaVencimento` no cadastro: vem do plano; plano sem vencimento padrao -> 400; vencimento diferente -> 403. Para ADMIN, `diaVencimento` continua obrigatorio (validado no service).
+- N13: para PROFESSOR, o status de inscricao antes do evento aparece como `INSCRITO` (pendente, processando, paga, confirmada) ou `ENCERRADA` (cancelada, expirada), sem `canceladoEm` nem `observacao`. `inscricoesExpiradas` vem `null` e `inscricoesCanceladas` soma canceladas e expiradas. Filtro `statusInscricao` com status financeiro -> 403. Mensagens de erro da avaliacao nao mencionam pagamento. `INSCRITO` e `ENCERRADA` sao valores so de apresentacao (nunca persistidos).
+- N14: somente ADMIN inativa ou reativa aluno (`ativo` no `PUT /api/alunos/{id}`, `DELETE /api/alunos/{id}`).
+- Regra geral (contratual): somente ADMIN altera `tipoAluno` e modalidades contratadas (`PUT /api/alunos/{id}` e `PUT /api/alunos/{id}/modalidades`). PROFESSOR pode omitir `modalidadeIds` na edicao (mantem as atuais).
+- N15: somente ADMIN cria graduacao (a criacao define `valorPadraoGraduacao`) e altera esse preco. PROFESSOR edita criterios enviando o mesmo preco. Em itens de evento (`/prajieds`), PROFESSOR omite `valor` (usa o padrao da graduacao) e nao o altera. Graduacao sem preco padrao -> 400 "Preco de inscricao ainda nao definido pelo administrador".
+- Regra geral: somente ADMIN cancela evento de graduacao (`PATCH /api/eventos-graduacao/{id}/cancelar`).
+- N16: somente ADMIN configura a estrutura de graduacoes: `POST`, `PUT /{id}`, `PATCH /{id}/status`, `PUT /reordenar` e `DELETE /{id}` em `/api/graduacoes` (403 para PROFESSOR). Leitura e `/elegiveis` continuam para a equipe. `DELETE` de graduacao com historico (aluno, historico, avaliacao, certificado, convite, inscricao, item de evento ou evolucao) -> 400 `BUSINESS_ERROR` com orientacao para desativar.
+
+Revisao tecnica de 02/12:
+
+- A1: status de evento de graduacao muda so por `POST /{id}/publicar`, `PATCH /{id}/cancelar` (ADMIN) e `POST /{id}/concluir`. `POST /api/eventos-graduacao` cria sempre em `RASCUNHO`; `PUT /{id}` ignora `status`.
+- A2: `/api/agenda/turmas`, `/api/agenda/personais` (POST, PUT, PATCH status) e `/api/aulas/turmas|personais/...` (gerar, cancelar, remarcar) devolvem `HorarioTurmaResponse`, `AgendaPersonalResponse`, `AulaTurmaResponse`, `AulaPersonalResponse` (ids, nomes, horarios, capacidade, status, observacao). Sem `Aluno`, `Academia` ou dados financeiros.
+- A4: PROFESSOR no `PUT /api/alunos/{id}`: `valorMensalidade` e `diaVencimento` enviados sao ignorados (200, valores do ADMIN mantidos); trocar `planoId` -> 403. `GET /api/planos` sem `diaVencimentoPadrao` para quem nao tem acesso financeiro.
+- A5: `PUT /prajieds/{item}` trocando a graduacao: duplicada no evento -> 400; sem acesso financeiro, o preco passa a ser o padrao da nova graduacao.
+- A10: `POST /api/alunos/legado` e `PATCH /api/alunos/{id}` -> 410 para ADMIN, 403 para os demais.
+
+Testes: `IsolamentoMultiAcademiaIntegrationTest` (2 academias x 3 perfis, 35 testes), `PermissaoServiceTest`, casos N10/N12 em `AlunoServiceTest` e N13 em `AvaliacaoGraduacaoServiceTest`.
+
 ## Inventario de Endpoints
 
-A tabela abaixo foi gerada a partir dos controllers atuais. A coluna de perfil indica a regra esperada no frontend; a autorizacao definitiva fica no backend.
+A tabela abaixo foi gerada a partir dos controllers no marco v0.1.0 (historica; ver a secao anterior). A coluna de perfil indica a regra esperada no frontend; a autorizacao definitiva fica no backend.
 
 ### Autenticação
 

@@ -1,7 +1,9 @@
 package Tic.Implementacao.controller;
 
 
+import Tic.Implementacao.dto.aluno.AlunoResponse;
 import Tic.Implementacao.dto.aluno.CriarAlunoRequest;
+import Tic.Implementacao.dto.financeiro.FaturaResponse;
 import Tic.Implementacao.dto.aluno.AtualizarAlunoRequest;
 import Tic.Implementacao.dto.aluno.AtualizarModalidadesAlunoRequest;
 import Tic.Implementacao.exception.ApiErrorResponse;
@@ -18,10 +20,12 @@ import Tic.Implementacao.dto.graduacao.inscricao.InscricaoGraduacaoResponse;
 import Tic.Implementacao.dto.graduacao.inscricao.CriarPixInscricaoGraduacaoResponse;
 import Tic.Implementacao.dto.notificacao.NotificacaoResponse;
 import Tic.Implementacao.model.Aluno;
+import Tic.Implementacao.security.PermissaoService;
 import Tic.Implementacao.service.AlunoService;
 import Tic.Implementacao.service.AvaliacaoGraduacaoService;
 import Tic.Implementacao.service.CertificadoGraduacaoService;
 import Tic.Implementacao.service.EventoGraduacaoService;
+import Tic.Implementacao.service.FaturaService;
 import Tic.Implementacao.service.GraduacaoAlunoService;
 import Tic.Implementacao.service.NotificacaoService;
 import Tic.Implementacao.service.PagamentoService;
@@ -49,13 +53,17 @@ public class AlunoController {
     private final AvaliacaoGraduacaoService avaliacaoGraduacaoService;
     private final NotificacaoService notificacaoService;
     private final CertificadoGraduacaoService certificadoGraduacaoService;
+    private final FaturaService faturaService;
+    private final PermissaoService permissaoService;
 
     public AlunoController(AlunoService service, GraduacaoAlunoService graduacaoAlunoService,
                            EventoGraduacaoService eventoGraduacaoService,
                            PagamentoService pagamentoService,
                            AvaliacaoGraduacaoService avaliacaoGraduacaoService,
                            NotificacaoService notificacaoService,
-                           CertificadoGraduacaoService certificadoGraduacaoService){
+                           CertificadoGraduacaoService certificadoGraduacaoService,
+                           FaturaService faturaService,
+                           PermissaoService permissaoService){
         this.service = service;
         this.graduacaoAlunoService = graduacaoAlunoService;
         this.eventoGraduacaoService = eventoGraduacaoService;
@@ -63,38 +71,40 @@ public class AlunoController {
         this.avaliacaoGraduacaoService = avaliacaoGraduacaoService;
         this.notificacaoService = notificacaoService;
         this.certificadoGraduacaoService = certificadoGraduacaoService;
+        this.faturaService = faturaService;
+        this.permissaoService = permissaoService;
     }
 
     //GET
     @GetMapping
-    public ResponseEntity<List<Aluno>> listar(){
-        return ResponseEntity.ok(service.listar());
+    public ResponseEntity<List<AlunoResponse>> listar(){
+        return ResponseEntity.ok(service.listar().stream().map(service::paraResposta).toList());
     }
 
     //GET ID
 
     @GetMapping("/{id}")
-    public ResponseEntity<Optional<Aluno>> exibirIdentificacao(@PathVariable Long id){
+    public ResponseEntity<AlunoResponse> exibirIdentificacao(@PathVariable Long id){
         Optional<Aluno> alu = service.exibirIdentificacao(id);
         if(alu.isEmpty()){
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(alu);
+        return ResponseEntity.ok(service.paraResposta(alu.get()));
     }
 
     @GetMapping("/modalidade/{modalidadeId}")
-    public ResponseEntity<List<Aluno>> listarPorModalidade(@PathVariable Long modalidadeId) {
-        return ResponseEntity.ok(service.listarPorModalidade(modalidadeId));
+    public ResponseEntity<List<AlunoResponse>> listarPorModalidade(@PathVariable Long modalidadeId) {
+        return ResponseEntity.ok(service.listarPorModalidade(modalidadeId).stream().map(service::paraResposta).toList());
     }
 
     @GetMapping("/tipo-modalidade/{tipoModalidade}")
-    public ResponseEntity<List<Aluno>> listarPorTipoModalidade(@PathVariable String tipoModalidade) {
-        return ResponseEntity.ok(service.listarPorTipoModalidade(tipoModalidade));
+    public ResponseEntity<List<AlunoResponse>> listarPorTipoModalidade(@PathVariable String tipoModalidade) {
+        return ResponseEntity.ok(service.listarPorTipoModalidade(tipoModalidade).stream().map(service::paraResposta).toList());
     }
 
     @PostMapping
-    public ResponseEntity<Aluno> criarAluno(@Valid @RequestBody CriarAlunoRequest request){
-        return ResponseEntity.ok(service.criarAluno(request));
+    public ResponseEntity<AlunoResponse> criarAluno(@Valid @RequestBody CriarAlunoRequest request){
+        return ResponseEntity.ok(service.paraResposta(service.criarAluno(request)));
     }
 
     @PostMapping("/legado")
@@ -118,15 +128,15 @@ public class AlunoController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Aluno> atualizarCadastro(@PathVariable Long id,
+    public ResponseEntity<AlunoResponse> atualizarCadastro(@PathVariable Long id,
                                                    @Valid @RequestBody AtualizarAlunoRequest request) {
-        return ResponseEntity.ok(service.atualizarCadastro(id, request));
+        return ResponseEntity.ok(service.paraResposta(service.atualizarCadastro(id, request)));
     }
 
     @PutMapping("/{id}/modalidades")
-    public ResponseEntity<Aluno> atualizarModalidades(@PathVariable Long id,
+    public ResponseEntity<AlunoResponse> atualizarModalidades(@PathVariable Long id,
                                                        @Valid @RequestBody AtualizarModalidadesAlunoRequest request) {
-        return ResponseEntity.ok(service.atualizarModalidades(id, request.getModalidadeIds()));
+        return ResponseEntity.ok(service.paraResposta(service.atualizarModalidades(id, request.getModalidadeIds())));
     }
 
     @PostMapping("/{alunoId}/graduacao")
@@ -166,6 +176,12 @@ public class AlunoController {
     @GetMapping("/me/graduacoes/historico")
     public ResponseEntity<List<HistoricoGraduacaoResponse>> meuHistoricoGraduacoes() {
         return ResponseEntity.ok(graduacaoAlunoService.listarHistoricoAlunoAtual());
+    }
+
+    /** Faturas do aluno autenticado. Substitui GET /api/faturas/aluno/{alunoId} no front do aluno. */
+    @GetMapping("/me/faturas")
+    public ResponseEntity<List<FaturaResponse>> minhasFaturas() {
+        return ResponseEntity.ok(faturaService.listarDoAlunoAtual().stream().map(FaturaResponse::from).toList());
     }
 
     @GetMapping("/me/graduacoes")
@@ -250,13 +266,10 @@ public class AlunoController {
         return ResponseEntity.noContent().build();
     }
 
+    // A10: mesmo contrato das demais rotas legadas (410 para ADMIN, 403 para os outros perfis).
     private ResponseEntity<ApiErrorResponse> endpointLegadoDesativado() {
-        return ResponseEntity.status(HttpStatus.GONE).body(new ApiErrorResponse(
-                410,
-                "LEGACY_ENDPOINT_DISABLED",
-                "Endpoint legado de alunos desativado. Use POST /api/alunos ou PUT /api/alunos/{id}.",
-                Map.of()
-        ));
+        return EndpointLegadoDesativado.responder(permissaoService,
+                "Endpoint legado de alunos desativado. Use POST /api/alunos ou PUT /api/alunos/{id}.");
     }
 
 }

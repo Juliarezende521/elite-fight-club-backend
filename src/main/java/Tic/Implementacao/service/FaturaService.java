@@ -28,10 +28,12 @@ public class FaturaService {
     }
 
     public List<Fatura> listarTodas() {
+        permissaoService.exigirAcessoFinanceiro();
         return repository.findByAcademiaId(permissaoService.academiaAtualId());
     }
 
     public List<Fatura> listarPorAluno(Long alunoId) {
+        permissaoService.exigirAcessoFinanceiroOuProprioAluno(alunoId);
         return repository.findByAcademiaIdAndAlunoId(permissaoService.academiaAtualId(), alunoId);
     }
 
@@ -40,6 +42,23 @@ public class FaturaService {
                 .orElseThrow(() -> new RuntimeException("Fatura não encontrada com ID: " + id));
     }
 
+    /** Faturas do aluno autenticado (GET /api/alunos/me/faturas). */
+    public List<Fatura> listarDoAlunoAtual() {
+        Long alunoId = permissaoService.alunoAtualId();
+        return repository.findByAcademiaIdAndAlunoId(permissaoService.academiaAtualId(), alunoId);
+    }
+
+    /** Geração manual pela API: financeiro administrativo (DN5). */
+    @Transactional
+    public Fatura gerarFaturaMensalManual(Long alunoId, YearMonth mesReferencia) {
+        permissaoService.exigirAcessoFinanceiro();
+        return gerarFaturaMensal(alunoId, mesReferencia);
+    }
+
+    /**
+     * Uso interno (cadastro do aluno e geração em lote). Não é exposto diretamente pela API;
+     * quem chama já validou o perfil.
+     */
     @Transactional
     public Fatura gerarFaturaMensal(Long alunoId, YearMonth mesReferencia) {
         Long academiaId = permissaoService.academiaAtualId();
@@ -57,14 +76,14 @@ public class FaturaService {
 
     @Transactional
     public void gerarFaturasMensais(YearMonth mesReferencia) {
-        permissaoService.exigirAdminOuProfessor();
+        permissaoService.exigirAcessoFinanceiro();
         Long academiaId = permissaoService.academiaAtualId();
         alunoRepository.findByAtivoTrueAndAcademiaId(academiaId).forEach(aluno -> gerarFaturaMensal(aluno.getId(), mesReferencia));
     }
 
     @Transactional
     public Fatura cancelar(Long id) {
-        permissaoService.exigirAdminOuProfessor();
+        permissaoService.exigirAcessoFinanceiro();
         Fatura fatura = buscarPorId(id);
         if (fatura.getStatus() == StatusFatura.PAGA) {
             throw new RuntimeException("Fatura paga não pode ser cancelada");

@@ -50,4 +50,11 @@ public class ParticipanteGraduacaoResponse {
     public ResultadoAvaliacaoGraduacao getResultado() { return resultado; }
     public Boolean getPromocaoConfirmada() { return promocaoConfirmada; }
     public LocalDateTime getPromovidoEm() { return promovidoEm; }
+
+    /** N11: cópia para quem não tem acesso financeiro. Mantém preços do evento; remove pagamentos e arrecadação. */
+    public ParticipanteGraduacaoResponse semDadosFinanceiros() {
+        return new ParticipanteGraduacaoResponse(inscricaoId, alunoId, alunoNome, graduacaoAtual, graduacaoDestino,
+                null, statusInscricao == null ? null : statusInscricao.visaoOperacional(), statusPresenca, resultado,
+                promocaoConfirmada, promovidoEm);
+    }
 }

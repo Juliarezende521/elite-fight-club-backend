@@ -81,16 +81,17 @@ public class DashboardAlunoService {
         if (usuario.getPerfil() != PerfilUsuario.ALUNO || usuario.getAluno() == null) {
             throw new AccessDeniedException("Dashboard disponível apenas para aluno autenticado");
         }
-        return montarDashboard(usuario.getAluno().getId());
+        return montarDashboard(usuario.getAluno().getId(), true);
     }
 
     @Transactional(readOnly = true)
     public DashboardAlunoResponse buscarDashboardDoAluno(Long alunoId) {
         permissaoService.exigirAdminOuProfessor();
-        return montarDashboard(alunoId);
+        // DN5: professor vê o dashboard pedagógico do aluno, sem o bloco financeiro.
+        return montarDashboard(alunoId, permissaoService.temAcessoFinanceiro());
     }
 
-    private DashboardAlunoResponse montarDashboard(Long alunoId) {
+    private DashboardAlunoResponse montarDashboard(Long alunoId, boolean incluirFinanceiro) {
         Long academiaId = permissaoService.academiaAtualId();
         Aluno aluno = alunoRepository.findByIdAndAcademiaId(alunoId, academiaId)
                 .orElseThrow(() -> new RuntimeException("Aluno não encontrado com ID: " + alunoId));
@@ -102,8 +103,10 @@ public class DashboardAlunoService {
         ResumoCheckInResponse checkIns = montarCheckIns(academiaId, aluno, hoje, inicioSemana, fimSemana);
         ResumoPrajiedResponse prajied = montarPrajied(academiaId, aluno, checkIns.getTotal());
         ResumoPlanoAlunoResponse plano = montarPlano(academiaId, aluno, inicioSemana, fimSemana);
-        ResumoFinanceiroAlunoResponse financeiro = montarFinanceiro(academiaId, aluno, hoje);
-        ResumoPreferenciaPagamentoResponse preferenciaPagamento = preferenciaPagamentoAlunoService.resumoDashboard(academiaId, aluno.getId());
+        ResumoFinanceiroAlunoResponse financeiro = incluirFinanceiro ? montarFinanceiro(academiaId, aluno, hoje) : null;
+        ResumoPreferenciaPagamentoResponse preferenciaPagamento = incluirFinanceiro
+                ? preferenciaPagamentoAlunoService.resumoDashboard(academiaId, aluno.getId())
+                : null;
         ResumoPesoDashboardResponse evolucaoPeso = evolucaoPesoService.buscarResumoDashboard(aluno.getId());
         ProgressoMetaPesoDashboardResponse metaPeso = metaPesoService.buscarResumoDashboard(aluno.getId());
         ResumoAvaliacaoCorporalDashboardResponse avaliacaoCorporal = avaliacaoCorporalService.buscarResumoDashboard(aluno.getId());

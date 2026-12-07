@@ -1,64 +1,32 @@
 package Tic.Implementacao.controller;
 
-import Tic.Implementacao.model.Campeonato;
-import Tic.Implementacao.service.CampeonatoService;
+import Tic.Implementacao.exception.ApiErrorResponse;
+import Tic.Implementacao.security.PermissaoService;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.net.URI;
-import java.util.List;
-import java.util.Optional;
-
+/**
+ * Rota legada desativada no card S1 (sem isolamento por academia e sem controle de perfil).
+ * Entidade, repositório e service foram preservados; só a exposição HTTP foi encerrada.
+ */
 @RestController
 @RequestMapping("/campeonatos")
-
+@Deprecated
 public class CampeonatoController {
 
+    private final PermissaoService permissaoService;
 
-    private CampeonatoService service;
-
-    public CampeonatoController(CampeonatoService service) {
-        this.service = service;
+    public CampeonatoController(PermissaoService permissaoService) {
+        this.permissaoService = permissaoService;
     }
 
-    @GetMapping
-    public ResponseEntity<List<Campeonato>> listar(){
-        return ResponseEntity.ok(service.listar());
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<Optional<Campeonato>> exibirInformacao(@PathVariable Long id){
-        Optional<Campeonato> campeonato = service.exibirInformacoes(id);
-        if(campeonato.isEmpty()){
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.ok(campeonato);
-    }
-
-    @PostMapping
-    public ResponseEntity<Campeonato> salva(@RequestBody Campeonato campeonato){
-        Campeonato camp = service.salva(campeonato);
-        if(campeonato !=null){
-            URI uri = URI.create("/campeonato"+campeonato.getId());
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.noContent().build();
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> remove(@PathVariable Long id){
-        if(service.remove(id)){
-            ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.notFound().build();
-    }
-
-    @PatchMapping("/{id}")
-    public ResponseEntity<Campeonato> atualizaInformacoes(@PathVariable Long id, @RequestBody Campeonato alterado){
-        Campeonato resposta = service.atualizarInformacoes(id, alterado);
-        if(resposta != null){
-            return ResponseEntity.ok(resposta);
-        }
-        return ResponseEntity.notFound().build();
+    @RequestMapping(value = {"", "/**"}, method = {
+            RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE
+    })
+    public ResponseEntity<ApiErrorResponse> endpointLegadoDesativado() {
+        return EndpointLegadoDesativado.responder(permissaoService,
+                "Endpoint legado /campeonatos desativado: a entidade não possui isolamento por academia. O módulo de campeonatos será refeito.");
     }
 }

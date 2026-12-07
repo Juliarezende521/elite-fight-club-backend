@@ -192,6 +192,7 @@ class RelatorioGraduacaoServiceTest {
         PagamentoRepository pagamentoRepository = mock(PagamentoRepository.class);
         AvaliacaoGraduacaoRepository avaliacaoRepository = mock(AvaliacaoGraduacaoRepository.class);
         PermissaoService permissaoService = mock(PermissaoService.class);
+        when(permissaoService.temAcessoFinanceiro()).thenReturn(true); // fixture representa ADMIN (DN5/N10/N11)
         RelatorioGraduacaoService service = new RelatorioGraduacaoService(eventoRepository, prajiedRepository,
                 conviteRepository, inscricaoRepository, pagamentoRepository, avaliacaoRepository, permissaoService);
         Academia academia = new Academia();

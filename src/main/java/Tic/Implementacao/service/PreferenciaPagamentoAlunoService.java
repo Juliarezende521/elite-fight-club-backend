@@ -76,7 +76,7 @@ public class PreferenciaPagamentoAlunoService {
 
     @Transactional(readOnly = true)
     public Optional<PreferenciaPagamentoResponse> buscarPorAluno(Long alunoId) {
-        permissaoService.exigirAdminOuProfessor();
+        permissaoService.exigirAcessoFinanceiro();
         Long academiaId = permissaoService.academiaAtualId();
         alunoRepository.findByIdAndAcademiaId(alunoId, academiaId)
                 .orElseThrow(() -> new RuntimeException("Aluno não encontrado com ID: " + alunoId));

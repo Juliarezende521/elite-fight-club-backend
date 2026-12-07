@@ -51,4 +51,11 @@ public class RelatorioGraduacoesPeriodoResponse {
     public BigDecimal getTaxas() { return taxas; }
     public BigDecimal getReceitaLiquida() { return receitaLiquida; }
     public List<ResumoEventoGraduacaoRelatorioResponse> getEventos() { return eventos; }
+
+    /** N11: cópia para quem não tem acesso financeiro. Mantém preços do evento; remove pagamentos e arrecadação. */
+    public RelatorioGraduacoesPeriodoResponse semDadosFinanceiros() {
+        return new RelatorioGraduacoesPeriodoResponse(inicio, fim, totalEventos, eventosConcluidos, totalInscricoes,
+                null, totalAprovados, totalPromovidos, null, null, null,
+                eventos == null ? null : eventos.stream().map(ResumoEventoGraduacaoRelatorioResponse::semDadosFinanceiros).toList());
+    }
 }

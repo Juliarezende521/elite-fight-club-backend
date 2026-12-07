@@ -2,6 +2,7 @@ package Tic.Implementacao.service;
 
 import Tic.Implementacao.model.*;
 import Tic.Implementacao.dto.aluno.AtualizarAlunoRequest;
+import Tic.Implementacao.dto.aluno.AlunoResponse;
 import Tic.Implementacao.dto.aluno.CriarAlunoRequest;
 import Tic.Implementacao.exception.NegocioException;
 import Tic.Implementacao.repository.AlunoRepository;
@@ -9,6 +10,7 @@ import Tic.Implementacao.repository.ModalidadeRepository;
 import Tic.Implementacao.repository.PlanoRepository;
 import Tic.Implementacao.repository.UsuarioRepository;
 import Tic.Implementacao.security.PermissaoService;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,18 +64,110 @@ public class AlunoService {
     */
 
     public List<Aluno> listar(){
+        permissaoService.exigirAdminOuProfessor();
         return repo.findAllByAcademiaId(permissaoService.academiaAtualId());
     }
 
     public Optional<Aluno> exibirIdentificacao(Long id){
+        permissaoService.exigirStaffOuProprioAluno(id);
         return repo.findByIdAndAcademiaId(id, permissaoService.academiaAtualId());
     }
 
+    /**
+     * N10 (cadastro): ADMIN informa o valor da mensalidade. PROFESSOR vincula um plano ativo e o valor
+     * vem do plano definido pelo administrador; valor diferente seria valor personalizado (só ADMIN).
+     */
+    private void aplicarRegraFinanceiraNoCadastro(CriarAlunoRequest request, Academia academia) {
+        if (permissaoService.temAcessoFinanceiro()) {
+            if (request.getValorMensalidade() == null) {
+                throw new NegocioException("Valor da mensalidade é obrigatório");
+            }
+            if (request.getDiaVencimento() == null) {
+                throw new NegocioException("Dia de vencimento é obrigatório");
+            }
+            return;
+        }
+        if (request.getPlanoId() == null) {
+            throw new NegocioException("Selecione um plano: o valor da mensalidade é definido pelo administrador no plano");
+        }
+        Plano plano = planoRepository.findByIdAndAcademiaId(request.getPlanoId(), academia.getId())
+                .orElseThrow(() -> new NegocioException("Plano não encontrado com ID: " + request.getPlanoId()));
+        if (!Boolean.TRUE.equals(plano.getAtivo())) {
+            throw new NegocioException("Plano inativo não pode ser vinculado ao aluno");
+        }
+        if (request.getValorMensalidade() != null && request.getValorMensalidade().compareTo(plano.getValor()) != 0) {
+            throw new AccessDeniedException("Somente o administrador pode definir valor personalizado de mensalidade");
+        }
+        // N12: o vencimento segue a configuração do ADMIN no plano.
+        if (request.getDiaVencimento() != null && !request.getDiaVencimento().equals(plano.getDiaVencimentoPadrao())) {
+            throw new AccessDeniedException("Somente o administrador pode definir o dia de vencimento");
+        }
+        if (plano.getDiaVencimentoPadrao() == null) {
+            throw new NegocioException("O plano ainda não tem vencimento padrão definido pelo administrador");
+        }
+        request.setValorMensalidade(plano.getValor());
+        request.setDiaVencimento(plano.getDiaVencimentoPadrao());
+    }
+
+    /**
+     * Regra geral na edição: sem acesso financeiro não se altera plano, mensalidade nem vencimento (N10/N12);
+     * sem gestão contratual não se altera status ativo (N14), tipo de aluno nem modalidades contratadas.
+     * Valor e vencimento enviados sem acesso financeiro são ignorados (A4); troca de plano é recusada.
+     */
+    private void aplicarRegrasAdministrativasNaEdicao(Aluno aluno, AtualizarAlunoRequest request, boolean acessoFinanceiro) {
+        if (!permissaoService.temGestaoContratual()) {
+            if (request.getAtivo() != null && !request.getAtivo().equals(aluno.getAtivo())) {
+                throw new AccessDeniedException("Somente o administrador pode inativar ou reativar aluno");
+            }
+            if (request.getTipoAluno() != null && request.getTipoAluno() != aluno.getTipoAluno()) {
+                throw new AccessDeniedException("Somente o administrador pode alterar o tipo de aluno");
+            }
+            java.util.Set<Long> atuais = aluno.getModalidades() == null ? java.util.Set.of()
+                    : aluno.getModalidades().stream().map(Modalidade::getId).collect(java.util.stream.Collectors.toSet());
+            List<Long> pedidas = request.getModalidadeIds();
+            if (pedidas == null || pedidas.isEmpty()) {
+                request.setModalidadeIds(new ArrayList<>(atuais)); // ausente = mantém
+            } else if (!new java.util.HashSet<>(pedidas).equals(atuais)) {
+                throw new AccessDeniedException("Somente o administrador pode alterar as modalidades contratadas");
+            }
+        }
+        if (acessoFinanceiro) {
+            if (request.getValorMensalidade() == null) {
+                throw new NegocioException("Valor da mensalidade é obrigatório");
+            }
+            if (request.getDiaVencimento() == null) {
+                throw new NegocioException("Dia de vencimento é obrigatório");
+            }
+            return;
+        }
+        // A4: valor e vencimento enviados por quem não tem acesso financeiro são ignorados (mantém os do ADMIN).
+        // Comparar e responder 403 quando diferente revelaria o valor por tentativa (oráculo).
+        request.setValorMensalidade(null);
+        request.setDiaVencimento(null);
+        Long planoAtualId = aluno.getPlano() == null ? null : aluno.getPlano().getId();
+        // O plano é visível ao professor (não há oráculo); trocar de plano continua recusado explicitamente.
+        if (request.getPlanoId() != null && !request.getPlanoId().equals(planoAtualId)) {
+            throw new AccessDeniedException("Somente o administrador pode alterar o plano do aluno");
+        }
+    }
+
+    /**
+     * Converte para o contrato da API. Campos financeiros só para quem tem acesso financeiro (DN5)
+     * ou para o próprio aluno.
+     */
+    public AlunoResponse paraResposta(Aluno aluno) {
+        boolean incluirFinanceiro = permissaoService.temAcessoFinanceiro()
+                || permissaoService.ehProprioAluno(aluno.getId());
+        return AlunoResponse.from(aluno, incluirFinanceiro);
+    }
+
     public List<Aluno> listarPorModalidade(Long modalidadeId) {
+        permissaoService.exigirAdminOuProfessor();
         return repo.findDistinctByModalidadesIdAndAcademiaId(modalidadeId, permissaoService.academiaAtualId());
     }
 
     public List<Aluno> listarPorTipoModalidade(String tipoModalidade) {
+        permissaoService.exigirAdminOuProfessor();
         return repo.findDistinctByModalidadesTipoModalidadeAndAcademiaId(
                 TipoModalidade.valueOf(tipoModalidade.toUpperCase()), permissaoService.academiaAtualId());
     }
@@ -110,6 +204,8 @@ public class AlunoService {
     public Aluno criarAluno(CriarAlunoRequest request) {
         permissaoService.exigirAdminOuProfessor();
         Academia academia = permissaoService.academiaAtual();
+        // Antes de criar a conta no Firebase: nada é criado se a regra financeira falhar.
+        aplicarRegraFinanceiraNoCadastro(request, academia);
 
         if (repo.existsByEmailAndAcademiaId(request.getEmail(), academia.getId())
                 || usuarioRepository.existsByEmailAndAcademiaId(request.getEmail(), academia.getId())) {
@@ -170,7 +266,7 @@ public class AlunoService {
 
     @Transactional
     public Aluno atualizarModalidades(Long alunoId, List<Long> modalidadeIds) {
-        permissaoService.exigirAdminOuProfessor();
+        permissaoService.exigirGestaoContratual(); // modalidades contratadas: alteração contratual
         Academia academia = permissaoService.academiaAtual();
         Aluno aluno = repo.findByIdAndAcademiaId(alunoId, academia.getId())
                 .orElseThrow(() -> new RuntimeException("Aluno não encontrado com ID: " + alunoId));
@@ -185,6 +281,8 @@ public class AlunoService {
         Academia academia = permissaoService.academiaAtual();
         Aluno aluno = repo.findByIdAndAcademiaId(alunoId, academia.getId())
                 .orElseThrow(() -> new RuntimeException("Aluno não encontrado com ID: " + alunoId));
+        boolean acessoFinanceiro = permissaoService.temAcessoFinanceiro();
+        aplicarRegrasAdministrativasNaEdicao(aluno, request, acessoFinanceiro);
 
         String emailNormalizado = request.getEmail().trim();
         if (!emailNormalizado.equalsIgnoreCase(aluno.getEmail())) {
@@ -201,7 +299,9 @@ public class AlunoService {
         }
 
         Plano plano = null;
-        if (request.getPlanoId() != null) {
+        if (!acessoFinanceiro && request.getPlanoId() == null) {
+            plano = aluno.getPlano(); // N10: professor não altera o plano; ausente = mantém
+        } else if (request.getPlanoId() != null) {
             plano = planoRepository.findByIdAndAcademiaId(request.getPlanoId(), academia.getId())
                     .orElseThrow(() -> new RuntimeException("Plano não encontrado com ID: " + request.getPlanoId()));
             if (!Boolean.TRUE.equals(plano.getAtivo())) {
@@ -224,8 +324,12 @@ public class AlunoService {
         aluno.setNome(nomeNormalizado);
         aluno.setEmail(emailNormalizado);
         aluno.setTipoAluno(request.getTipoAluno());
-        aluno.setValorMensalidade(request.getValorMensalidade());
-        aluno.setDiaVencimento(request.getDiaVencimento());
+        if (request.getValorMensalidade() != null) {
+            aluno.setValorMensalidade(request.getValorMensalidade());
+        }
+        if (request.getDiaVencimento() != null) {
+            aluno.setDiaVencimento(request.getDiaVencimento());
+        }
         aluno.setPlano(plano);
         aluno.setAtivo(request.getAtivo());
         aluno.setModalidades(modalidades);

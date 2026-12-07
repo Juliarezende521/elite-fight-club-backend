@@ -28,4 +28,10 @@ public class IndicadoresEventoGraduacaoResponse {
     public BigDecimal getTaxaComparecimento() { return taxaComparecimento; }
     public BigDecimal getTaxaAprovacao() { return taxaAprovacao; }
     public BigDecimal getTaxaPromocao() { return taxaPromocao; }
+
+    /** N11: cópia para quem não tem acesso financeiro. Mantém preços do evento; remove pagamentos e arrecadação. */
+    public IndicadoresEventoGraduacaoResponse semDadosFinanceiros() {
+        return new IndicadoresEventoGraduacaoResponse(taxaAceitacaoConvite, taxaInscricao, null,
+                taxaComparecimento, taxaAprovacao, taxaPromocao);
+    }
 }

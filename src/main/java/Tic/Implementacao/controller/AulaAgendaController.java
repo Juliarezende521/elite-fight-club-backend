@@ -1,10 +1,10 @@
 package Tic.Implementacao.controller;
 
+import Tic.Implementacao.dto.aula.AulaPersonalResponse;
+import Tic.Implementacao.dto.aula.AulaTurmaResponse;
 import Tic.Implementacao.dto.aula.CancelarAulaRequest;
 import Tic.Implementacao.dto.aula.ItemAulaProfessorResponse;
 import Tic.Implementacao.dto.aula.RemarcarAulaRequest;
-import Tic.Implementacao.model.AulaPersonal;
-import Tic.Implementacao.model.AulaTurma;
 import Tic.Implementacao.service.AulaAgendaService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -25,17 +25,17 @@ public class AulaAgendaController {
     }
 
     @PostMapping("/turmas/horarios/{horarioTurmaId}")
-    public ResponseEntity<AulaTurma> gerarAulaTurma(
+    public ResponseEntity<AulaTurmaResponse> gerarAulaTurma(
             @PathVariable Long horarioTurmaId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
-        return ResponseEntity.ok(service.gerarAulaTurma(horarioTurmaId, data));
+        return ResponseEntity.ok(AulaTurmaResponse.from(service.gerarAulaTurma(horarioTurmaId, data)));
     }
 
     @PostMapping("/personais/agendas/{agendaPersonalId}")
-    public ResponseEntity<AulaPersonal> gerarAulaPersonal(
+    public ResponseEntity<AulaPersonalResponse> gerarAulaPersonal(
             @PathVariable Long agendaPersonalId,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
-        return ResponseEntity.ok(service.gerarAulaPersonal(agendaPersonalId, data));
+        return ResponseEntity.ok(AulaPersonalResponse.from(service.gerarAulaPersonal(agendaPersonalId, data)));
     }
 
     @PostMapping("/gerar")
@@ -67,24 +67,24 @@ public class AulaAgendaController {
     }
 
     @PatchMapping("/turmas/{id}/cancelar")
-    public ResponseEntity<AulaTurma> cancelarAulaTurma(@PathVariable Long id, @RequestBody(required = false) CancelarAulaRequest request) {
+    public ResponseEntity<AulaTurmaResponse> cancelarAulaTurma(@PathVariable Long id, @RequestBody(required = false) CancelarAulaRequest request) {
         String observacao = request == null ? null : request.getObservacao();
-        return ResponseEntity.ok(service.cancelarAulaTurma(id, observacao));
+        return ResponseEntity.ok(AulaTurmaResponse.from(service.cancelarAulaTurma(id, observacao)));
     }
 
     @PatchMapping("/personais/{id}/cancelar")
-    public ResponseEntity<AulaPersonal> cancelarAulaPersonal(@PathVariable Long id, @RequestBody(required = false) CancelarAulaRequest request) {
+    public ResponseEntity<AulaPersonalResponse> cancelarAulaPersonal(@PathVariable Long id, @RequestBody(required = false) CancelarAulaRequest request) {
         String observacao = request == null ? null : request.getObservacao();
-        return ResponseEntity.ok(service.cancelarAulaPersonal(id, observacao));
+        return ResponseEntity.ok(AulaPersonalResponse.from(service.cancelarAulaPersonal(id, observacao)));
     }
 
     @PatchMapping("/turmas/{id}/remarcar")
-    public ResponseEntity<AulaTurma> remarcarAulaTurma(@PathVariable Long id, @Valid @RequestBody RemarcarAulaRequest request) {
-        return ResponseEntity.ok(service.remarcarAulaTurma(id, request));
+    public ResponseEntity<AulaTurmaResponse> remarcarAulaTurma(@PathVariable Long id, @Valid @RequestBody RemarcarAulaRequest request) {
+        return ResponseEntity.ok(AulaTurmaResponse.from(service.remarcarAulaTurma(id, request)));
     }
 
     @PatchMapping("/personais/{id}/remarcar")
-    public ResponseEntity<AulaPersonal> remarcarAulaPersonal(@PathVariable Long id, @Valid @RequestBody RemarcarAulaRequest request) {
-        return ResponseEntity.ok(service.remarcarAulaPersonal(id, request));
+    public ResponseEntity<AulaPersonalResponse> remarcarAulaPersonal(@PathVariable Long id, @Valid @RequestBody RemarcarAulaRequest request) {
+        return ResponseEntity.ok(AulaPersonalResponse.from(service.remarcarAulaPersonal(id, request)));
     }
 }

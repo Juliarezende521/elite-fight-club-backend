@@ -1,5 +1,6 @@
 package Tic.Implementacao.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -35,6 +36,7 @@ public class Academia {
     @Column(nullable = false)
     private LocalDateTime dataCriacao;
 
+    @JsonIgnore // card S1+S2: nunca serializar identificador externo/interno
     @Column(name = "codigo_check_in_publico", unique = true, length = 80)
     private String codigoCheckInPublico;
 

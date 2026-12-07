@@ -218,6 +218,35 @@ class GraduacaoServiceTest {
         verify(fx.repository, never()).save(any());
     }
 
+    @Test
+    void n16_professorNaoConfiguraEstruturaDeGraduacoes() {
+        Fixture fx = fixture();
+        doThrow(new AccessDeniedException("Configuração da academia permitida apenas para ADMIN"))
+                .when(fx.permissaoService).exigirConfiguracaoAcademia();
+
+        assertThrows(AccessDeniedException.class, () -> fx.service.salvar(request("Amarelo", 2)));
+        assertThrows(AccessDeniedException.class, () -> fx.service.atualizar(10L, request("Amarelo", 2)));
+        assertThrows(AccessDeniedException.class, () -> fx.service.alterarStatus(10L, false));
+        assertThrows(AccessDeniedException.class, () -> fx.service.remover(10L));
+        verify(fx.repository, never()).save(any());
+        verify(fx.repository, never()).deleteById(anyLong());
+    }
+
+    @Test
+    void n16_remocaoBloqueadaQuandoHaHistorico() {
+        Fixture fx = fixture();
+        Graduacao graduacao = new Graduacao();
+        graduacao.setId(10L);
+        graduacao.setGraduacaoBase(false);
+        when(fx.repository.findByIdAndAcademiaId(10L, 1L)).thenReturn(java.util.Optional.of(graduacao));
+        when(fx.repository.possuiReferenciasHistoricas(10L)).thenReturn(true);
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> fx.service.remover(10L));
+
+        assertTrue(ex.getMessage().contains("histórico"), ex.getMessage());
+        verify(fx.repository, never()).deleteById(anyLong());
+    }
+
     private Fixture fixture() {
         GraduacaoRepository repository = mock(GraduacaoRepository.class);
         AlunoRepository alunoRepository = mock(AlunoRepository.class);

@@ -118,6 +118,7 @@ public class GraduacaoAlunoService {
     @Transactional(readOnly = true)
     public List<AlunoElegivelGraduacaoResponse> listarElegiveis(Long graduacaoAtualId, Long proximaGraduacaoId,
                                                                 Long professorId, boolean somenteElegiveis) {
+        permissaoService.exigirAdminOuProfessor();
         Long academiaId = permissaoService.academiaAtualId();
         if (professorId != null) {
             professorRepository.findByIdAndAcademiaId(professorId, academiaId)

@@ -71,4 +71,22 @@ public class RelatorioParticipanteGraduacaoResponse {
     public LocalDateTime getPagoEm() { return pagoEm; }
     public LocalDateTime getAvaliadoEm() { return avaliadoEm; }
     public LocalDateTime getPromovidoEm() { return promovidoEm; }
+
+    /** N11: cópia para quem não tem acesso financeiro. Mantém preços do evento; remove pagamentos e arrecadação. */
+    private String statusInscricaoOperacional() {
+        if (statusInscricao == null) {
+            return null;
+        }
+        try {
+            return Tic.Implementacao.model.StatusInscricaoGraduacao.valueOf(statusInscricao).visaoOperacional().name();
+        } catch (IllegalArgumentException e) {
+            return null; // status desconhecido: não arriscar exposição
+        }
+    }
+
+    public RelatorioParticipanteGraduacaoResponse semDadosFinanceiros() {
+        return new RelatorioParticipanteGraduacaoResponse(alunoId, alunoNome, email, graduacaoAtual, graduacaoDestino,
+                statusConvite, statusInscricaoOperacional(), null, statusPresenca, resultadoAvaliacao, promovido, valorInscricao,
+                null, null, inscritoEm, null, avaliadoEm, promovidoEm);
+    }
 }

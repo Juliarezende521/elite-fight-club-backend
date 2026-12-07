@@ -24,11 +24,11 @@ public class CriarAlunoRequest {
     @NotNull(message = "Tipo de aluno é obrigatório")
     private TipoAluno tipoAluno;
 
-    @NotNull(message = "Valor da mensalidade é obrigatório")
+    // Obrigatório para ADMIN (validado no service). PROFESSOR pode omitir: vale o valor do plano (N10).
     @DecimalMin(value = "0.01", message = "Valor da mensalidade precisa ser maior que zero")
     private BigDecimal valorMensalidade;
 
-    @NotNull(message = "Dia de vencimento é obrigatório")
+    // Obrigatório para ADMIN (validado no service). PROFESSOR omite: vem do vencimento padrão do plano (N12).
     @Min(value = 1, message = "Dia de vencimento deve ser entre 1 e 28")
     @Max(value = 28, message = "Dia de vencimento deve ser entre 1 e 28")
     private Integer diaVencimento;

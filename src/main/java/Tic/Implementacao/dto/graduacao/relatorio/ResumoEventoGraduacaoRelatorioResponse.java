@@ -45,4 +45,10 @@ public class ResumoEventoGraduacaoRelatorioResponse {
     public Integer getPromovidos() { return promovidos; }
     public BigDecimal getReceitaBruta() { return receitaBruta; }
     public BigDecimal getReceitaLiquida() { return receitaLiquida; }
+
+    /** N11: cópia para quem não tem acesso financeiro. Mantém preços do evento; remove pagamentos e arrecadação. */
+    public ResumoEventoGraduacaoRelatorioResponse semDadosFinanceiros() {
+        return new ResumoEventoGraduacaoRelatorioResponse(eventoId, titulo, dataEvento, status, inscritos, null,
+                presentes, aprovados, promovidos, null, null);
+    }
 }

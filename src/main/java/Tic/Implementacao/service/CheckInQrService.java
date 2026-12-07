@@ -128,6 +128,7 @@ public class CheckInQrService {
 
     @Transactional
     public SessaoCheckInResponse consultarSessaoTurma(Long aulaId) {
+        permissaoService.exigirAdminOuProfessor();
         Long academiaId = permissaoService.academiaAtualId();
         return sessaoRepository.findByAcademiaIdAndAulaTurmaIdAndStatus(academiaId, aulaId, StatusSessaoCheckIn.ABERTA)
                 .map(this::atualizarExpirada)
@@ -137,6 +138,7 @@ public class CheckInQrService {
 
     @Transactional
     public SessaoCheckInResponse consultarSessaoPersonal(Long aulaId) {
+        permissaoService.exigirAdminOuProfessor();
         Long academiaId = permissaoService.academiaAtualId();
         return sessaoRepository.findByAcademiaIdAndAulaPersonalIdAndStatus(academiaId, aulaId, StatusSessaoCheckIn.ABERTA)
                 .map(this::atualizarExpirada)

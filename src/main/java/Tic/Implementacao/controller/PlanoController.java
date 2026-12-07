@@ -1,5 +1,6 @@
 package Tic.Implementacao.controller;
 
+import Tic.Implementacao.dto.plano.PlanoResponse;
 import Tic.Implementacao.dto.agenda.PlanoRequest;
 import Tic.Implementacao.model.Plano;
 import Tic.Implementacao.service.PlanoService;
@@ -20,22 +21,22 @@ public class PlanoController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Plano>> listarTodos() {
-        return ResponseEntity.ok(service.listarTodos());
+    public ResponseEntity<List<PlanoResponse>> listarTodos() {
+        return ResponseEntity.ok(service.listarTodos().stream().map(service::paraResposta).toList());
     }
 
     @PostMapping
-    public ResponseEntity<Plano> salvar(@Valid @RequestBody PlanoRequest request) {
-        return ResponseEntity.ok(service.salvar(request));
+    public ResponseEntity<PlanoResponse> salvar(@Valid @RequestBody PlanoRequest request) {
+        return ResponseEntity.ok(PlanoResponse.from(service.salvar(request)));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Plano> atualizar(@PathVariable Long id, @Valid @RequestBody PlanoRequest request) {
-        return ResponseEntity.ok(service.atualizar(id, request));
+    public ResponseEntity<PlanoResponse> atualizar(@PathVariable Long id, @Valid @RequestBody PlanoRequest request) {
+        return ResponseEntity.ok(PlanoResponse.from(service.atualizar(id, request)));
     }
 
     @PatchMapping("/{id}/status")
-    public ResponseEntity<Plano> alterarStatus(@PathVariable Long id, @RequestParam boolean ativo) {
-        return ResponseEntity.ok(service.alterarStatus(id, ativo));
+    public ResponseEntity<PlanoResponse> alterarStatus(@PathVariable Long id, @RequestParam boolean ativo) {
+        return ResponseEntity.ok(PlanoResponse.from(service.alterarStatus(id, ativo)));
     }
 }

@@ -51,4 +51,10 @@ public class RelatorioPrajiedEventoResponse {
     public Integer getPromovidos() { return promovidos; }
     public BigDecimal getReceitaBruta() { return receitaBruta; }
     public BigDecimal getReceitaLiquida() { return receitaLiquida; }
+
+    /** N11: cópia para quem não tem acesso financeiro. Mantém preços do evento; remove pagamentos e arrecadação. */
+    public RelatorioPrajiedEventoResponse semDadosFinanceiros() {
+        return new RelatorioPrajiedEventoResponse(graduacaoId, graduacaoNome, corHex, valorUnitario, convidados,
+                inscritos, null, presentes, aprovados, reprovados, promovidos, null, null);
+    }
 }

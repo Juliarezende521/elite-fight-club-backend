@@ -32,6 +32,18 @@ public class Plano {
     @Column(nullable = false)
     private Boolean ativo = true;
 
+    /** N12: vencimento padrão definido pelo ADMIN; usado no cadastro de aluno feito por professor. */
+    @Column(name = "dia_vencimento_padrao")
+    private Integer diaVencimentoPadrao;
+
+    public Integer getDiaVencimentoPadrao() {
+        return diaVencimentoPadrao;
+    }
+
+    public void setDiaVencimentoPadrao(Integer diaVencimentoPadrao) {
+        this.diaVencimentoPadrao = diaVencimentoPadrao;
+    }
+
     @ManyToOne
     @JoinColumn(name = "academia_id", nullable = false)
     private Academia academia;

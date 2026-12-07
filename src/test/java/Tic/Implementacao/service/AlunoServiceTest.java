@@ -33,6 +33,8 @@ class AlunoServiceTest {
         GraduacaoAlunoService graduacaoAlunoService = mock(GraduacaoAlunoService.class);
         FaturaService faturaService = mock(FaturaService.class);
         PermissaoService permissaoService = mock(PermissaoService.class);
+        when(permissaoService.temAcessoFinanceiro()).thenReturn(true); // fixture representa ADMIN (DN5/N10/N11)
+        when(permissaoService.temGestaoContratual()).thenReturn(true); // ADMIN: gestão contratual (N14)
 
         Academia academia = academia();
         Usuario responsavel = usuario(academia);
@@ -73,6 +75,8 @@ class AlunoServiceTest {
         UsuarioRepository usuarioRepository = mock(UsuarioRepository.class);
         FirebaseAuthService firebaseAuthService = mock(FirebaseAuthService.class);
         PermissaoService permissaoService = mock(PermissaoService.class);
+        when(permissaoService.temAcessoFinanceiro()).thenReturn(true); // fixture representa ADMIN (DN5/N10/N11)
+        when(permissaoService.temGestaoContratual()).thenReturn(true); // ADMIN: gestão contratual (N14)
         Academia academia = academia();
 
         when(permissaoService.academiaAtual()).thenReturn(academia);
@@ -93,6 +97,8 @@ class AlunoServiceTest {
         FirebaseAuthService firebaseAuthService = mock(FirebaseAuthService.class);
         GraduacaoService graduacaoService = mock(GraduacaoService.class);
         PermissaoService permissaoService = mock(PermissaoService.class);
+        when(permissaoService.temAcessoFinanceiro()).thenReturn(true); // fixture representa ADMIN (DN5/N10/N11)
+        when(permissaoService.temGestaoContratual()).thenReturn(true); // ADMIN: gestão contratual (N14)
         Academia academia = academia();
 
         when(permissaoService.academiaAtual()).thenReturn(academia);
@@ -112,6 +118,8 @@ class AlunoServiceTest {
     void naoDeveAcessarAlunoDeOutraAcademia() {
         AlunoRepository alunoRepository = mock(AlunoRepository.class);
         PermissaoService permissaoService = mock(PermissaoService.class);
+        when(permissaoService.temAcessoFinanceiro()).thenReturn(true); // fixture representa ADMIN (DN5/N10/N11)
+        when(permissaoService.temGestaoContratual()).thenReturn(true); // ADMIN: gestão contratual (N14)
 
         when(permissaoService.academiaAtualId()).thenReturn(1L);
         when(alunoRepository.findByIdAndAcademiaId(99L, 1L)).thenReturn(java.util.Optional.empty());
@@ -128,6 +136,8 @@ class AlunoServiceTest {
         AlunoRepository alunoRepository = mock(AlunoRepository.class);
         UsuarioRepository usuarioRepository = mock(UsuarioRepository.class);
         PermissaoService permissaoService = mock(PermissaoService.class);
+        when(permissaoService.temAcessoFinanceiro()).thenReturn(true); // fixture representa ADMIN (DN5/N10/N11)
+        when(permissaoService.temGestaoContratual()).thenReturn(true); // ADMIN: gestão contratual (N14)
         Academia academia = academia();
         Aluno aluno = aluno(academia);
         Usuario usuario = usuario(academia);
@@ -164,6 +174,8 @@ class AlunoServiceTest {
         GraduacaoAlunoService graduacaoAlunoService = mock(GraduacaoAlunoService.class);
         FaturaService faturaService = mock(FaturaService.class);
         PermissaoService permissaoService = mock(PermissaoService.class);
+        when(permissaoService.temAcessoFinanceiro()).thenReturn(true); // fixture representa ADMIN (DN5/N10/N11)
+        when(permissaoService.temGestaoContratual()).thenReturn(true); // ADMIN: gestão contratual (N14)
 
         Academia academia = academia();
         Plano plano = plano(academia);
@@ -202,6 +214,8 @@ class AlunoServiceTest {
         FirebaseAuthService firebaseAuthService = mock(FirebaseAuthService.class);
         GraduacaoService graduacaoService = mock(GraduacaoService.class);
         PermissaoService permissaoService = mock(PermissaoService.class);
+        when(permissaoService.temAcessoFinanceiro()).thenReturn(true); // fixture representa ADMIN (DN5/N10/N11)
+        when(permissaoService.temGestaoContratual()).thenReturn(true); // ADMIN: gestão contratual (N14)
         Academia academia = academia();
         CriarAlunoRequest request = request();
         request.setPlanoId(30L);
@@ -228,6 +242,8 @@ class AlunoServiceTest {
         FirebaseAuthService firebaseAuthService = mock(FirebaseAuthService.class);
         GraduacaoService graduacaoService = mock(GraduacaoService.class);
         PermissaoService permissaoService = mock(PermissaoService.class);
+        when(permissaoService.temAcessoFinanceiro()).thenReturn(true); // fixture representa ADMIN (DN5/N10/N11)
+        when(permissaoService.temGestaoContratual()).thenReturn(true); // ADMIN: gestão contratual (N14)
         Academia academia = academia();
         CriarAlunoRequest request = request();
         request.setPlanoId(30L);
@@ -256,6 +272,8 @@ class AlunoServiceTest {
         ModalidadeRepository modalidadeRepository = mock(ModalidadeRepository.class);
         FirebaseAuthService firebaseAuthService = mock(FirebaseAuthService.class);
         PermissaoService permissaoService = mock(PermissaoService.class);
+        when(permissaoService.temAcessoFinanceiro()).thenReturn(true); // fixture representa ADMIN (DN5/N10/N11)
+        when(permissaoService.temGestaoContratual()).thenReturn(true); // ADMIN: gestão contratual (N14)
 
         Academia academia = academia();
         Aluno aluno = aluno(academia);
@@ -297,6 +315,8 @@ class AlunoServiceTest {
         AlunoRepository alunoRepository = mock(AlunoRepository.class);
         UsuarioRepository usuarioRepository = mock(UsuarioRepository.class);
         PermissaoService permissaoService = mock(PermissaoService.class);
+        when(permissaoService.temAcessoFinanceiro()).thenReturn(true); // fixture representa ADMIN (DN5/N10/N11)
+        when(permissaoService.temGestaoContratual()).thenReturn(true); // ADMIN: gestão contratual (N14)
         Academia academia = academia();
         Aluno aluno = aluno(academia);
         Aluno outro = aluno(academia);
@@ -320,6 +340,8 @@ class AlunoServiceTest {
         AlunoRepository alunoRepository = mock(AlunoRepository.class);
         PlanoRepository planoRepository = mock(PlanoRepository.class);
         PermissaoService permissaoService = mock(PermissaoService.class);
+        when(permissaoService.temAcessoFinanceiro()).thenReturn(true); // fixture representa ADMIN (DN5/N10/N11)
+        when(permissaoService.temGestaoContratual()).thenReturn(true); // ADMIN: gestão contratual (N14)
         Academia academia = academia();
         Aluno aluno = aluno(academia);
         AtualizarAlunoRequest request = atualizarRequest();
@@ -336,6 +358,131 @@ class AlunoServiceTest {
                 mock(FaturaService.class), permissaoService, transactionManager());
 
         assertThrows(RuntimeException.class, () -> service.atualizarCadastro(10L, request));
+    }
+
+    // ---------------------------------------------------------------- N10: professor e valores
+
+    @Test
+    void n10_professorCriaAlunoComValorDoPlanoEFaturaInicialContinuaSendoGerada() {
+        Cenario c = cenarioProfessor();
+        CriarAlunoRequest request = request();
+        request.setPlanoId(30L);
+        request.setModalidadeIds(List.of(7L));
+        request.setValorMensalidade(null);
+        request.setDiaVencimento(null); // N12: professor não informa vencimento
+
+        Aluno aluno = c.service.criarAluno(request);
+
+        assertEquals(0, BigDecimal.valueOf(180).compareTo(aluno.getValorMensalidade()),
+                "Valor deve vir do plano definido pelo administrador");
+        assertEquals(15, aluno.getDiaVencimento(), "Vencimento deve vir do plano definido pelo administrador");
+        verify(c.faturaService).gerarFaturaMensal(eq(10L), any(YearMonth.class));
+    }
+
+    @Test
+    void n10_professorNaoDefineValorPersonalizadoNemCriaContaNoFirebase() {
+        Cenario c = cenarioProfessor();
+        CriarAlunoRequest request = request();
+        request.setPlanoId(30L);
+        request.setValorMensalidade(BigDecimal.valueOf(99));
+
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> c.service.criarAluno(request));
+        verify(c.firebaseAuthService, never()).criarUsuario(anyString(), anyString(), anyString());
+        verify(c.alunoRepository, never()).save(any(Aluno.class));
+    }
+
+    @Test
+    void n12_professorNaoDefineDiaDeVencimento() {
+        Cenario c = cenarioProfessor();
+        CriarAlunoRequest request = request();
+        request.setPlanoId(30L);
+        request.setValorMensalidade(null);
+        request.setDiaVencimento(5);
+
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> c.service.criarAluno(request));
+        verify(c.firebaseAuthService, never()).criarUsuario(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void n12_planoSemVencimentoPadraoImpedeCadastroPeloProfessor() {
+        Cenario c = cenarioProfessor();
+        c.plano().setDiaVencimentoPadrao(null);
+        CriarAlunoRequest request = request();
+        request.setPlanoId(30L);
+        request.setValorMensalidade(null);
+        request.setDiaVencimento(null);
+
+        assertThrows(Tic.Implementacao.exception.NegocioException.class, () -> c.service.criarAluno(request));
+        verify(c.firebaseAuthService, never()).criarUsuario(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void n12_adminContinuaObrigadoAInformarVencimento() {
+        Cenario c = cenarioProfessor();
+        when(c.permissaoService.temAcessoFinanceiro()).thenReturn(true);
+        CriarAlunoRequest request = request();
+        request.setDiaVencimento(null);
+
+        assertThrows(Tic.Implementacao.exception.NegocioException.class, () -> c.service.criarAluno(request));
+    }
+
+    @Test
+    void n10_professorPrecisaVincularPlano() {
+        Cenario c = cenarioProfessor();
+        CriarAlunoRequest request = request();
+        request.setPlanoId(null);
+
+        assertThrows(Tic.Implementacao.exception.NegocioException.class, () -> c.service.criarAluno(request));
+        verify(c.firebaseAuthService, never()).criarUsuario(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void n10_adminContinuaObrigadoAInformarValor() {
+        Cenario c = cenarioProfessor();
+        when(c.permissaoService.temAcessoFinanceiro()).thenReturn(true);
+        CriarAlunoRequest request = request();
+        request.setValorMensalidade(null);
+
+        assertThrows(Tic.Implementacao.exception.NegocioException.class, () -> c.service.criarAluno(request));
+        verify(c.firebaseAuthService, never()).criarUsuario(anyString(), anyString(), anyString());
+    }
+
+    private record Cenario(AlunoService service, AlunoRepository alunoRepository, FaturaService faturaService,
+                           FirebaseAuthService firebaseAuthService, PermissaoService permissaoService, Plano plano) {
+    }
+
+    private Cenario cenarioProfessor() {
+        AlunoRepository alunoRepository = mock(AlunoRepository.class);
+        UsuarioRepository usuarioRepository = mock(UsuarioRepository.class);
+        PlanoRepository planoRepository = mock(PlanoRepository.class);
+        ModalidadeRepository modalidadeRepository = mock(ModalidadeRepository.class);
+        FirebaseAuthService firebaseAuthService = mock(FirebaseAuthService.class);
+        GraduacaoService graduacaoService = mock(GraduacaoService.class);
+        GraduacaoAlunoService graduacaoAlunoService = mock(GraduacaoAlunoService.class);
+        FaturaService faturaService = mock(FaturaService.class);
+        PermissaoService permissaoService = mock(PermissaoService.class);
+        when(permissaoService.temAcessoFinanceiro()).thenReturn(false); // PROFESSOR
+
+        Academia academia = academia();
+        when(permissaoService.academiaAtual()).thenReturn(academia);
+        when(permissaoService.usuarioAtual()).thenReturn(usuario(academia));
+        when(firebaseAuthService.criarUsuario(anyString(), anyString(), anyString())).thenReturn("firebase-uid");
+        when(graduacaoService.buscarGraduacaoBase(1L)).thenReturn(graduacao(academia));
+        Plano plano = plano(academia);
+        plano.setDiaVencimentoPadrao(15); // N12: vencimento padrão definido pelo ADMIN no plano
+        when(planoRepository.findByIdAndAcademiaId(30L, 1L)).thenReturn(java.util.Optional.of(plano));
+        when(modalidadeRepository.findByIdInAndAcademiaId(List.of(7L), 1L))
+                .thenReturn(List.of(modalidade(academia, 7L, true)));
+        when(alunoRepository.save(any(Aluno.class))).thenAnswer(invocation -> {
+            Aluno aluno = invocation.getArgument(0);
+            aluno.setId(10L);
+            return aluno;
+        });
+
+        AlunoService service = new AlunoService(alunoRepository, usuarioRepository, planoRepository,
+                modalidadeRepository, firebaseAuthService, graduacaoService, graduacaoAlunoService,
+                faturaService, permissaoService, transactionManager());
+        return new Cenario(service, alunoRepository, faturaService, firebaseAuthService, permissaoService, plano);
     }
 
     private CriarAlunoRequest request() {

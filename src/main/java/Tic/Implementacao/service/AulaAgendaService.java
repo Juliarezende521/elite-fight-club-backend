@@ -94,6 +94,7 @@ public class AulaAgendaService {
     }
 
     public List<ItemAulaProfessorResponse> listarAulasProfessorPorData(Long professorId, LocalDate data) {
+        permissaoService.exigirAdminOuProfessor();
         Long academiaId = permissaoService.academiaAtualId();
         professorRepository.findByIdAndAcademiaId(professorId, academiaId)
                 .orElseThrow(() -> new RuntimeException("Professor não encontrado com ID: " + professorId));
@@ -108,6 +109,7 @@ public class AulaAgendaService {
     }
 
     public List<ItemAulaProfessorResponse> listarAulasProfessorSemana(Long professorId, LocalDate inicio) {
+        permissaoService.exigirAdminOuProfessor();
         Long academiaId = permissaoService.academiaAtualId();
         professorRepository.findByIdAndAcademiaId(professorId, academiaId)
                 .orElseThrow(() -> new RuntimeException("Professor não encontrado com ID: " + professorId));

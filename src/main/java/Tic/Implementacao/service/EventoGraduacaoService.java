@@ -8,6 +8,7 @@ import Tic.Implementacao.model.*;
 import Tic.Implementacao.repository.*;
 import Tic.Implementacao.security.PermissaoService;
 import org.springframework.security.access.AccessDeniedException;
+import Tic.Implementacao.exception.NegocioException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -74,15 +75,14 @@ public class EventoGraduacaoService {
         evento.setCriadoPor(permissaoService.usuarioAtual());
         evento.setCriadoEm(agora);
         evento.setAtualizadoEm(agora);
-        evento.setStatus(request.getStatus() == null ? StatusEventoGraduacao.RASCUNHO : request.getStatus());
-        if (evento.getStatus() == StatusEventoGraduacao.CONCLUIDO || evento.getStatus() == StatusEventoGraduacao.CANCELADO) {
-            throw new RuntimeException("Evento novo não pode iniciar cancelado ou concluído");
-        }
+        // A1: todo evento nasce em RASCUNHO; publicar passa pela transição (exige itens e cria convites).
+        evento.setStatus(StatusEventoGraduacao.RASCUNHO);
         return EventoGraduacaoResponse.from(eventoRepository.save(evento));
     }
 
     @Transactional(readOnly = true)
     public List<EventoGraduacaoResponse> listarEventos() {
+        permissaoService.exigirAdminOuProfessor();
         return eventoRepository.findByAcademiaIdOrderByDataEventoDesc(permissaoService.academiaAtualId())
                 .stream()
                 .map(EventoGraduacaoResponse::from)
@@ -91,6 +91,7 @@ public class EventoGraduacaoService {
 
     @Transactional(readOnly = true)
     public EventoGraduacaoResponse buscarEvento(Long id) {
+        permissaoService.exigirAdminOuProfessor();
         return EventoGraduacaoResponse.from(buscarEventoDaAcademia(id));
     }
 
@@ -104,9 +105,7 @@ public class EventoGraduacaoService {
         }
         preencherEvento(evento, request);
         evento.setAtualizadoEm(LocalDateTime.now(clock));
-        if (request.getStatus() != null) {
-            evento.setStatus(request.getStatus());
-        }
+        // A1: o PUT não altera status. Status muda só por publicar, cancelar e concluir (TransicaoStatusEventoGraduacao).
         return EventoGraduacaoResponse.from(eventoRepository.save(evento));
     }
 
@@ -121,8 +120,7 @@ public class EventoGraduacaoService {
         if (prajiedRepository.findByEventoIdAndAtivoTrueOrderByGraduacaoDestinoOrdemAsc(eventoId).isEmpty()) {
             throw new RuntimeException("Evento precisa ter pelo menos um Prajied disponível");
         }
-        evento.setStatus(StatusEventoGraduacao.PUBLICADO);
-        evento.setAtualizadoEm(LocalDateTime.now(clock));
+        TransicaoStatusEventoGraduacao.aplicar(permissaoService, evento, StatusEventoGraduacao.PUBLICADO, LocalDateTime.now(clock));
         eventoRepository.save(evento);
         if (Boolean.TRUE.equals(request.getCriarConvitesAutomaticos())) {
             criarConvitesAutomaticos(evento, academiaId);
@@ -133,13 +131,14 @@ public class EventoGraduacaoService {
     @Transactional
     public EventoGraduacaoResponse cancelarEvento(Long eventoId) {
         permissaoService.exigirAdminOuProfessor();
+        // Regra geral: cancelar evento afeta inscrições e pagamentos (consequência contratual e financeira).
+        permissaoService.exigirGestaoContratual();
         Long academiaId = permissaoService.academiaAtualId();
         EventoGraduacao evento = buscarEventoDaAcademia(eventoId);
         if (evento.getStatus() == StatusEventoGraduacao.CONCLUIDO) {
             throw new RuntimeException("Evento concluído não pode ser cancelado");
         }
-        evento.setStatus(StatusEventoGraduacao.CANCELADO);
-        evento.setAtualizadoEm(LocalDateTime.now(clock));
+        TransicaoStatusEventoGraduacao.aplicar(permissaoService, evento, StatusEventoGraduacao.CANCELADO, LocalDateTime.now(clock));
         conviteRepository.findByAcademiaIdAndEventoIdAndStatusIn(academiaId, eventoId,
                         List.of(StatusConviteGraduacao.PENDENTE, StatusConviteGraduacao.VISUALIZADO))
                 .forEach(convite -> {
@@ -166,6 +165,12 @@ public class EventoGraduacaoService {
         EventoGraduacaoPrajied item = new EventoGraduacaoPrajied();
         item.setEvento(evento);
         item.setGraduacaoDestino(graduacao);
+        if (!permissaoService.temAcessoFinanceiro() && request.getValor() != null
+                && (graduacao.getValorPadraoGraduacao() == null
+                || request.getValor().compareTo(graduacao.getValorPadraoGraduacao()) != 0)) {
+            // N15: professor usa o preço padrão da graduação definido pelo ADMIN.
+            throw new AccessDeniedException("Somente o administrador pode definir o preço de inscrição");
+        }
         item.setValor(valorEventoOuPadrao(request.getValor(), graduacao));
         item.setLimiteVagas(request.getLimiteVagas());
         item.setAtivo(request.getAtivo() == null || request.getAtivo());
@@ -179,8 +184,23 @@ public class EventoGraduacaoService {
         EventoGraduacaoPrajied item = prajiedRepository.findByIdAndEventoIdAndEventoAcademiaId(itemId, eventoId, permissaoService.academiaAtualId())
                 .orElseThrow(() -> new RuntimeException("Prajied do evento não encontrado"));
         Graduacao graduacao = buscarGraduacaoAtiva(request.getGraduacaoDestinoId());
+        boolean trocouGraduacao = !graduacao.getId().equals(item.getGraduacaoDestino().getId());
+        if (trocouGraduacao && prajiedRepository.existsByEventoIdAndGraduacaoDestinoId(eventoId, graduacao.getId())) {
+            // A5: a mesma validação de duplicidade do adicionarPrajied.
+            throw new NegocioException("Prajied já cadastrado nesse evento");
+        }
+        if (permissaoService.temAcessoFinanceiro()) {
+            item.setValor(valorEventoOuPadrao(request.getValor(), graduacao));
+        } else {
+            // N15/A5: sem acesso financeiro o preço vem sempre do ADMIN. Mesma graduação: mantém o preço do item;
+            // graduação nova: preço padrão definido pelo ADMIN para ela (nunca o preço da graduação anterior).
+            BigDecimal precoDoAdmin = trocouGraduacao ? valorEventoOuPadrao(null, graduacao) : item.getValor();
+            if (request.getValor() != null && (precoDoAdmin == null || request.getValor().compareTo(precoDoAdmin) != 0)) {
+                throw new AccessDeniedException("Somente o administrador pode alterar o preço de inscrição");
+            }
+            item.setValor(precoDoAdmin);
+        }
         item.setGraduacaoDestino(graduacao);
-        item.setValor(valorEventoOuPadrao(request.getValor(), graduacao));
         item.setLimiteVagas(request.getLimiteVagas());
         item.setAtivo(request.getAtivo() == null || request.getAtivo());
         return EventoGraduacaoPrajiedResponse.from(prajiedRepository.save(item));
@@ -215,6 +235,7 @@ public class EventoGraduacaoService {
 
     @Transactional(readOnly = true)
     public List<ConviteGraduacaoResponse> listarConvitesEvento(Long eventoId) {
+        permissaoService.exigirAdminOuProfessor();
         Long academiaId = permissaoService.academiaAtualId();
         buscarEventoDaAcademia(eventoId);
         return conviteRepository.findByAcademiaIdAndEventoIdOrderByEnviadoEmDesc(academiaId, eventoId)
@@ -225,11 +246,13 @@ public class EventoGraduacaoService {
 
     @Transactional(readOnly = true)
     public List<InscricaoGraduacaoResponse> listarInscricoesEvento(Long eventoId) {
+        permissaoService.exigirAdminOuProfessor();
         Long academiaId = permissaoService.academiaAtualId();
         buscarEventoDaAcademia(eventoId);
         return inscricaoRepository.findByAcademiaIdAndEventoIdOrderByInscritoEmDesc(academiaId, eventoId)
                 .stream()
                 .map(InscricaoGraduacaoResponse::from)
+                .map(r -> permissaoService.temAcessoFinanceiro() ? r : r.semDadosFinanceiros()) // N13
                 .toList();
     }
 
@@ -505,7 +528,10 @@ public class EventoGraduacaoService {
 
     private BigDecimal valorEventoOuPadrao(BigDecimal valor, Graduacao graduacao) {
         BigDecimal definido = valor == null ? graduacao.getValorPadraoGraduacao() : valor;
-        if (definido == null || definido.compareTo(BigDecimal.ZERO) < 0) {
+        if (definido == null) {
+            throw new NegocioException("Preço de inscrição ainda não definido pelo administrador");
+        }
+        if (definido.compareTo(BigDecimal.ZERO) < 0) {
             throw new RuntimeException("Valor do Prajied no evento não pode ser negativo");
         }
         return definido;

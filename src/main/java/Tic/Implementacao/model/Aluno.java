@@ -1,5 +1,6 @@
 package Tic.Implementacao.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.persistence.*;
@@ -35,9 +36,11 @@ public class Aluno extends Pessoa {
     @Column(length = 500)
     private String graduacaoDescricao;
 
+    @JsonIgnore // card S1+S2: nunca serializar identificador externo/interno
     @Column(unique = true, length = 150)
     private String firebaseUid;
 
+    @JsonIgnore // card S1+S2: nunca serializar identificador externo/interno
     @Column(name = "asaas_customer_id", length = 80)
     private String asaasCustomerId;
 

@@ -21,13 +21,13 @@ public class ReservaAulaController {
     }
 
     @PostMapping("/api/aulas/turmas/{aulaId}/reservas")
-    public ResponseEntity<ReservaAula> reservarMinhaVaga(@PathVariable Long aulaId) {
-        return ResponseEntity.ok(service.reservarMinhaVaga(aulaId));
+    public ResponseEntity<ReservaAulaResponse> reservarMinhaVaga(@PathVariable Long aulaId) {
+        return ResponseEntity.ok(service.paraResposta(service.reservarMinhaVaga(aulaId)));
     }
 
     @DeleteMapping("/api/aulas/turmas/{aulaId}/reservas/minha")
-    public ResponseEntity<ReservaAula> cancelarMinhaReserva(@PathVariable Long aulaId) {
-        return ResponseEntity.ok(service.cancelarMinhaReserva(aulaId));
+    public ResponseEntity<ReservaAulaResponse> cancelarMinhaReserva(@PathVariable Long aulaId) {
+        return ResponseEntity.ok(service.paraResposta(service.cancelarMinhaReserva(aulaId)));
     }
 
     @GetMapping("/api/aulas/turmas/{aulaId}/reservas")

@@ -33,3 +33,11 @@
 
 - Use Java 21 e o Maven Wrapper conforme o README e o CI. Execute os testes relevantes antes de concluir e use `./mvnw clean verify` para a validação ampla quando aplicável.
 - Cubra cenários positivos e negativos e crie regressões para bugs corrigidos. Preserve a força das asserções existentes. Informe separadamente testes unitários, de integração e verificações manuais, com os resultados e as limitações reais.
+
+### Integração com PostgreSQL
+
+- Cubra consultas financeiras complexas e consultas críticas para segurança ou isolamento multi-tenant com testes de integração em PostgreSQL real. Use Mockito e H2 como complemento e valide o comportamento específico do PostgreSQL no próprio banco.
+- Nos testes financeiros, verifique a integridade dos valores, a ausência de duplicidade, a ordenação, as transações e a idempotência, quando aplicável.
+- Nos testes de segurança, inclua o isolamento entre academias nos cenários positivos e negativos. Aplique a diretriz de regressão acima às correções de bugs sempre que tecnicamente viável.
+- Priorize testes direcionados durante o desenvolvimento e execute a suíte completa antes da integração.
+- Use testes reproduzíveis e isolados, com dados e credenciais exclusivos de ambientes de teste.

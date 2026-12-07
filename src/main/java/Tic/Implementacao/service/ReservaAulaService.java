@@ -228,6 +228,11 @@ public class ReservaAulaService {
         return aulaId + ":" + alunoId;
     }
 
+    /** Contrato da API para a reserva (sem entidades aninhadas). */
+    public ReservaAulaResponse paraResposta(ReservaAula reserva) {
+        return toResponse(reserva);
+    }
+
     private ReservaAulaResponse toResponse(ReservaAula reserva) {
         AulaTurma aula = reserva.getAulaTurma();
         Aluno aluno = reserva.getAluno();

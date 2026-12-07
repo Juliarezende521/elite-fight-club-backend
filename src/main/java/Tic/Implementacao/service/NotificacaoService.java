@@ -110,11 +110,28 @@ public class NotificacaoService {
                                                         TipoNotificacao tipo, StatusNotificacao status,
                                                         Long alunoId, Long eventoId) {
         permissaoService.exigirAdminOuProfessor();
+        boolean incluirFinanceiras = permissaoService.temAcessoFinanceiro();
         return repo.buscarRelatorio(permissaoService.academiaAtualId(), inicio, fim, tipo, status, alunoId, eventoId)
                 .stream()
                 .map(NotificacaoRelatorioResponse::from)
+                // DN5: professor não vê notificações de cobrança e pagamento.
+                .filter(n -> incluirFinanceiras || !TIPOS_FINANCEIROS.contains(n.getTipo()))
                 .toList();
     }
+
+    static final java.util.Set<TipoNotificacao> TIPOS_FINANCEIROS = java.util.EnumSet.of(
+            TipoNotificacao.VENCIMENTO_HOJE,
+            TipoNotificacao.VENCIDO_2_DIAS,
+            TipoNotificacao.PAGAMENTO_ATRASADO,
+            TipoNotificacao.VENCIMENTO_MENSALIDADE_HOJE,
+            TipoNotificacao.MENSALIDADE_ATRASADA,
+            TipoNotificacao.PAGAMENTO_MENSALIDADE_CONFIRMADO,
+            TipoNotificacao.PAGAMENTO_MENSALIDADE_PROCESSANDO,
+            TipoNotificacao.PAGAMENTO_MENSALIDADE_ESTORNADO,
+            TipoNotificacao.PIX_MENSALIDADE_EXPIRADO,
+            TipoNotificacao.PAGAMENTO_GRADUACAO_PENDENTE,
+            TipoNotificacao.PAGAMENTO_GRADUACAO_CONFIRMADO,
+            TipoNotificacao.PAGAMENTO_GRADUACAO_FALHOU);
 
     @Transactional
     public boolean remove(Long id){

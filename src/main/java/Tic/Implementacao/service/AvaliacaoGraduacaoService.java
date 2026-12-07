@@ -227,9 +227,11 @@ public class AvaliacaoGraduacaoService {
                 .filter(p -> !Boolean.TRUE.equals(p.getPromocaoConfirmada()))
                 .count();
 
-        return new PainelEventoGraduacaoResponse(evento.getId(), evento.getTitulo(), evento.getDataEvento(),
+        PainelEventoGraduacaoResponse resposta = new PainelEventoGraduacaoResponse(evento.getId(), evento.getTitulo(), evento.getDataEvento(),
                 evento.getStatus(), inscricoes.size(), totalPagos, presentes, ausentes, pendentesAvaliacao,
                 aprovados, reprovados, promovidos, aguardandoPromocao, participantes);
+        // N11: professor acompanha o evento sem status de pagamento individual nem total de pagos.
+        return permissaoService.temAcessoFinanceiro() ? resposta : resposta.semDadosFinanceiros();
     }
 
     @Transactional
@@ -267,8 +269,7 @@ public class AvaliacaoGraduacaoService {
                 throw new RuntimeException("Evento possui aprovados aguardando confirmação de promoção");
             }
         }
-        evento.setStatus(StatusEventoGraduacao.CONCLUIDO);
-        evento.setAtualizadoEm(LocalDateTime.now(clock));
+        TransicaoStatusEventoGraduacao.aplicar(permissaoService, evento, StatusEventoGraduacao.CONCLUIDO, LocalDateTime.now(clock));
         eventoRepository.save(evento);
         certificadoGraduacaoService.emitirCertificadosEventoConcluido(evento);
         return painel(eventoId);
@@ -345,7 +346,10 @@ public class AvaliacaoGraduacaoService {
         }
         if (inscricao.getStatus() == StatusInscricaoGraduacao.CANCELADA
                 || inscricao.getStatus() == StatusInscricaoGraduacao.EXPIRADA) {
-            throw new RuntimeException("Inscrição cancelada ou expirada não pode ser avaliada");
+            // N13: sem acesso financeiro, a mensagem não distingue cancelamento de expiração (falta de pagamento).
+            throw new RuntimeException(permissaoService.temAcessoFinanceiro()
+                    ? "Inscrição cancelada ou expirada não pode ser avaliada"
+                    : "Inscrição encerrada não pode ser avaliada");
         }
         if (!Boolean.TRUE.equals(inscricao.getAluno().getAtivo())) {
             throw new RuntimeException("Aluno inativo não pode ser avaliado");
@@ -357,7 +361,10 @@ public class AvaliacaoGraduacaoService {
         if (!inscricaoFinanceiramenteOk(inscricao)) {
             Usuario usuario = permissaoService.usuarioAtual();
             if (usuario.getPerfil() != PerfilUsuario.ADMIN || justificativa == null || justificativa.isBlank()) {
-                throw new RuntimeException("Avaliação de inscrição com pagamento pendente exige ADMIN e justificativa");
+                // N13: para o professor, a mensagem não menciona pagamento.
+                throw new RuntimeException(permissaoService.temAcessoFinanceiro()
+                        ? "Avaliação de inscrição com pagamento pendente exige ADMIN e justificativa"
+                        : "Inscrição ainda não liberada pela administração");
             }
         }
     }

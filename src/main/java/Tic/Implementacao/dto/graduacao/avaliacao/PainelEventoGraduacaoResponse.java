@@ -56,4 +56,11 @@ public class PainelEventoGraduacaoResponse {
     public Integer getPromovidos() { return promovidos; }
     public Integer getAprovadosAguardandoPromocao() { return aprovadosAguardandoPromocao; }
     public List<ParticipanteGraduacaoResponse> getParticipantes() { return participantes; }
+
+    /** N11: cópia para quem não tem acesso financeiro. Mantém preços do evento; remove pagamentos e arrecadação. */
+    public PainelEventoGraduacaoResponse semDadosFinanceiros() {
+        return new PainelEventoGraduacaoResponse(eventoId, titulo, dataEvento, status, totalInscritos, null, presentes,
+                ausentes, avaliacoesPendentes, aprovados, reprovados, promovidos, aprovadosAguardandoPromocao,
+                participantes == null ? null : participantes.stream().map(ParticipanteGraduacaoResponse::semDadosFinanceiros).toList());
+    }
 }

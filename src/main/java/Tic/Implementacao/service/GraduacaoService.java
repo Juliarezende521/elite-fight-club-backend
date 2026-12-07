@@ -9,6 +9,7 @@ import Tic.Implementacao.model.Graduacao;
 import Tic.Implementacao.repository.AlunoRepository;
 import Tic.Implementacao.repository.GraduacaoRepository;
 import Tic.Implementacao.security.PermissaoService;
+import Tic.Implementacao.exception.NegocioException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -58,6 +59,8 @@ public class GraduacaoService {
     @Transactional
     public GraduacaoResponse salvar(GraduacaoRequest request) {
         permissaoService.exigirAdminOuProfessor();
+        // N16: estrutura de graduações é configuração da academia (ADMIN); inclui o preço padrão (N15).
+        permissaoService.exigirConfiguracaoAcademia();
         Academia academia = permissaoService.academiaAtual();
         Graduacao graduacao = preencher(new Graduacao(), request);
         graduacao.setAcademia(academia);
@@ -68,6 +71,7 @@ public class GraduacaoService {
     @Transactional
     public GraduacaoResponse atualizar(Long id, GraduacaoRequest dadosNovos) {
         permissaoService.exigirAdminOuProfessor();
+        permissaoService.exigirConfiguracaoAcademia(); // N16 (inclui o preço padrão, N15)
         Long academiaId = permissaoService.academiaAtualId();
         Graduacao graduacao = repository.findByIdAndAcademiaId(id, academiaId)
                 .orElseThrow(() -> new RuntimeException("Graduação não encontrada com ID: " + id));
@@ -79,6 +83,7 @@ public class GraduacaoService {
     @Transactional
     public GraduacaoResponse alterarStatus(Long id, boolean ativa) {
         permissaoService.exigirAdminOuProfessor();
+        permissaoService.exigirConfiguracaoAcademia(); // N16
         Graduacao graduacao = repository.findByIdAndAcademiaId(id, permissaoService.academiaAtualId())
                 .orElseThrow(() -> new RuntimeException("Graduação não encontrada com ID: " + id));
 
@@ -93,6 +98,7 @@ public class GraduacaoService {
     @Transactional
     public boolean remover(Long id) {
         permissaoService.exigirAdminOuProfessor();
+        permissaoService.exigirConfiguracaoAcademia(); // N16
         Graduacao graduacao = repository.findByIdAndAcademiaId(id, permissaoService.academiaAtualId())
                 .orElseThrow(() -> new RuntimeException("Graduação não encontrada com ID: " + id));
 
@@ -102,6 +108,11 @@ public class GraduacaoService {
 
         if (alunoRepository.existsByAcademiaIdAndGraduacaoId(permissaoService.academiaAtualId(), id)) {
             throw new RuntimeException("Graduação vinculada a aluno não pode ser excluída");
+        }
+
+        if (repository.possuiReferenciasHistoricas(id)) {
+            // N16: preservar histórico, avaliações, certificados e eventos dos alunos.
+            throw new NegocioException("Graduação com histórico não pode ser excluída. Desative-a para preservar o histórico dos alunos");
         }
 
         if (repository.existsById(id)) {
@@ -114,6 +125,7 @@ public class GraduacaoService {
     @Transactional
     public List<GraduacaoResponse> reordenar(ReordenarGraduacoesRequest request) {
         permissaoService.exigirAdminOuProfessor();
+        permissaoService.exigirConfiguracaoAcademia(); // N16
         Long academiaId = permissaoService.academiaAtualId();
         List<ItemReordenacaoGraduacaoRequest> itens = request.getGraduacoes();
 

@@ -75,7 +75,7 @@ public interface PagamentoRepository extends JpaRepository<Pagamento, Long> {
                                                         @Param("faturaIds") List<Long> faturaIds);
 
     @Query("""
-            select distinct p from Pagamento p
+            select p from Pagamento p
             left join fetch p.fatura f
             left join fetch f.aluno fa
             left join fetch p.inscricaoGraduacao i

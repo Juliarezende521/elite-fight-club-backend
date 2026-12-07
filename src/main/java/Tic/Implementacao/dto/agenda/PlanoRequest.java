@@ -22,6 +22,13 @@ public class PlanoRequest {
 
     private Boolean ativo = true;
 
+    @Min(value = 1, message = "Dia de vencimento padrão deve ser entre 1 e 28")
+    @jakarta.validation.constraints.Max(value = 28, message = "Dia de vencimento padrão deve ser entre 1 e 28")
+    private Integer diaVencimentoPadrao;
+
+    public Integer getDiaVencimentoPadrao() { return diaVencimentoPadrao; }
+    public void setDiaVencimentoPadrao(Integer diaVencimentoPadrao) { this.diaVencimentoPadrao = diaVencimentoPadrao; }
+
     public TipoPlano getTipo() { return tipo; }
     public void setTipo(TipoPlano tipo) { this.tipo = tipo; }
     public Integer getQuantidadeAulasSemana() { return quantidadeAulasSemana; }

@@ -49,4 +49,22 @@ public class InscricaoGraduacaoResponse {
     public LocalDateTime getInscritoEm() { return inscritoEm; }
     public LocalDateTime getCanceladoEm() { return canceladoEm; }
     public String getObservacao() { return observacao; }
+
+    /** N13: visão sem situação financeira individual (status agrupado; sem data e motivo de cancelamento). */
+    public InscricaoGraduacaoResponse semDadosFinanceiros() {
+        InscricaoGraduacaoResponse r = new InscricaoGraduacaoResponse();
+        r.id = id;
+        r.eventoId = eventoId;
+        r.eventoTitulo = eventoTitulo;
+        r.alunoId = alunoId;
+        r.alunoNome = alunoNome;
+        r.graduacaoDestinoId = graduacaoDestinoId;
+        r.graduacaoDestinoNome = graduacaoDestinoNome;
+        r.valor = valor; // preço de inscrição é informação operacional (N11)
+        r.status = status == null ? null : status.visaoOperacional();
+        r.inscritoEm = inscritoEm;
+        r.canceladoEm = null;
+        r.observacao = null;
+        return r;
+    }
 }

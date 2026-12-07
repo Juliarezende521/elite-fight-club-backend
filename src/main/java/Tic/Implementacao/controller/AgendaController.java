@@ -1,10 +1,10 @@
 package Tic.Implementacao.controller;
 
+import Tic.Implementacao.dto.agenda.AgendaPersonalResponse;
+import Tic.Implementacao.dto.agenda.HorarioTurmaResponse;
 import Tic.Implementacao.dto.agenda.AgendaPersonalRequest;
 import Tic.Implementacao.dto.agenda.HorarioTurmaRequest;
 import Tic.Implementacao.dto.agenda.ItemAgendaProfessorResponse;
-import Tic.Implementacao.model.AgendaPersonal;
-import Tic.Implementacao.model.HorarioTurma;
 import Tic.Implementacao.service.AgendaService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -25,33 +25,33 @@ public class AgendaController {
     }
 
     @PostMapping("/turmas")
-    public ResponseEntity<HorarioTurma> cadastrarHorarioTurma(@Valid @RequestBody HorarioTurmaRequest request) {
-        return ResponseEntity.ok(service.cadastrarHorarioTurma(request));
+    public ResponseEntity<HorarioTurmaResponse> cadastrarHorarioTurma(@Valid @RequestBody HorarioTurmaRequest request) {
+        return ResponseEntity.ok(HorarioTurmaResponse.from(service.cadastrarHorarioTurma(request)));
     }
 
     @PutMapping("/turmas/{id}")
-    public ResponseEntity<HorarioTurma> atualizarHorarioTurma(@PathVariable Long id, @Valid @RequestBody HorarioTurmaRequest request) {
-        return ResponseEntity.ok(service.atualizarHorarioTurma(id, request));
+    public ResponseEntity<HorarioTurmaResponse> atualizarHorarioTurma(@PathVariable Long id, @Valid @RequestBody HorarioTurmaRequest request) {
+        return ResponseEntity.ok(HorarioTurmaResponse.from(service.atualizarHorarioTurma(id, request)));
     }
 
     @PatchMapping("/turmas/{id}/status")
-    public ResponseEntity<HorarioTurma> alterarStatusHorarioTurma(@PathVariable Long id, @RequestParam boolean ativo) {
-        return ResponseEntity.ok(service.alterarStatusHorarioTurma(id, ativo));
+    public ResponseEntity<HorarioTurmaResponse> alterarStatusHorarioTurma(@PathVariable Long id, @RequestParam boolean ativo) {
+        return ResponseEntity.ok(HorarioTurmaResponse.from(service.alterarStatusHorarioTurma(id, ativo)));
     }
 
     @PostMapping("/personais")
-    public ResponseEntity<AgendaPersonal> cadastrarAgendaPersonal(@Valid @RequestBody AgendaPersonalRequest request) {
-        return ResponseEntity.ok(service.cadastrarAgendaPersonal(request));
+    public ResponseEntity<AgendaPersonalResponse> cadastrarAgendaPersonal(@Valid @RequestBody AgendaPersonalRequest request) {
+        return ResponseEntity.ok(AgendaPersonalResponse.from(service.cadastrarAgendaPersonal(request)));
     }
 
     @PutMapping("/personais/{id}")
-    public ResponseEntity<AgendaPersonal> atualizarAgendaPersonal(@PathVariable Long id, @Valid @RequestBody AgendaPersonalRequest request) {
-        return ResponseEntity.ok(service.atualizarAgendaPersonal(id, request));
+    public ResponseEntity<AgendaPersonalResponse> atualizarAgendaPersonal(@PathVariable Long id, @Valid @RequestBody AgendaPersonalRequest request) {
+        return ResponseEntity.ok(AgendaPersonalResponse.from(service.atualizarAgendaPersonal(id, request)));
     }
 
     @PatchMapping("/personais/{id}/status")
-    public ResponseEntity<AgendaPersonal> alterarStatusAgendaPersonal(@PathVariable Long id, @RequestParam boolean ativo) {
-        return ResponseEntity.ok(service.alterarStatusAgendaPersonal(id, ativo));
+    public ResponseEntity<AgendaPersonalResponse> alterarStatusAgendaPersonal(@PathVariable Long id, @RequestParam boolean ativo) {
+        return ResponseEntity.ok(AgendaPersonalResponse.from(service.alterarStatusAgendaPersonal(id, ativo)));
     }
 
     @GetMapping("/professores/{professorId}")

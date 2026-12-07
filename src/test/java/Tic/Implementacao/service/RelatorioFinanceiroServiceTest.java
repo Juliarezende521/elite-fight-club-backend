@@ -151,7 +151,7 @@ class RelatorioFinanceiroServiceTest {
     @Test
     void segurancaAlunoBloqueadoProfessorSemPermissaoEConsultaNaoAlteraDados() {
         Fixture fx = fixture();
-        doThrow(new AccessDeniedException("bloqueado")).when(fx.permissaoService).exigirAdminOuProfessor();
+        doThrow(new AccessDeniedException("bloqueado")).when(fx.permissaoService).exigirAcessoFinanceiro(); // DN5: só ADMIN
         assertThrows(AccessDeniedException.class, () -> fx.service.gerarMensal(2026, 7, null, null, null, null, false));
 
         Fixture consulta = fixture();

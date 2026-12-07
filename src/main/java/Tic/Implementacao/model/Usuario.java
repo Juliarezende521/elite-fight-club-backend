@@ -1,5 +1,6 @@
 package Tic.Implementacao.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
@@ -23,6 +24,7 @@ public class Usuario {
     @Column(nullable = false, unique = true, length = 150)
     private String email;
 
+    @JsonIgnore // card S1+S2: nunca serializar identificador externo/interno
     @Column(unique = true, length = 150)
     private String firebaseUid;
 

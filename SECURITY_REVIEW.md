@@ -250,3 +250,61 @@ Rotas reais usadas pelo frontend e preservadas:
 - Avaliar `@PreAuthorize` em endpoints administrativos mantendo validacao de academia nos services.
 - Padronizar rotas antigas em `/api/...` com plano de depreciacao.
 - Revisar contratos de erro em documentacao compartilhada com o frontend.
+
+
+# Revisao de Seguranca - Correcoes Criticas 2 (cards S1 + S2 + S3)
+
+Branch: `security/s1-s2-s3-isolamento-academias`. Data: 30/11/2026.
+
+## Diagnostico
+
+Inventario estatico dos 237 endpoints. Vulnerabilidades reproduzidas por teste antes da correcao (14 de 19 testes falharam na `main` `a3392e6`):
+
+- `/api/checkins` usava `findAll()`: qualquer usuario autenticado lia e alterava check-ins de todas as academias.
+- `/aulas`, `/aulas_particulares`, `/horarios`, `/campeonatos`, `/dashboard-preferencias`: sem academia e sem perfil; `/turmas` sem perfil; `Campeonato` sem `academia_id`.
+- ALUNO listava alunos, faturas, pagamentos, convites, inscricoes, elegiveis e agenda de professores da propria academia; gerava fatura e Pix na fatura de colega.
+- Respostas com entidades expunham `firebaseUid`, `asaasCustomerId`, `cpfOuCnpj` e `codigoCheckInPublico`.
+- `POST /modalidades` com `id` no corpo sobrescrevia modalidade de outra academia.
+- PROFESSOR tinha acesso ao financeiro administrativo (contrario a decisao DN5).
+
+## Correcoes
+
+- S1: 40 rotas legadas respondem 410 (ADMIN) ou 403 (demais), via `EndpointLegadoDesativado`. Entidades, repositorios, services e tabelas preservados.
+- S2: helpers em `PermissaoService` (`exigirAcessoFinanceiro`, `exigirAcessoFinanceiroOuProprioAluno`, `exigirStaffOuProprioAluno`, `alunoAtualId`); DTOs nas rotas expostas ao aluno e ao front; `GET /api/alunos/me/faturas`.
+- DN5: financeiro administrativo somente ADMIN; professor recebe dados pedagogicos sem campos financeiros.
+- S3: `IsolamentoMultiAcademiaIntegrationTest` com duas academias e os tres perfis; `spring-security-test` em escopo de teste.
+
+Detalhes de contrato: `FRONTEND_READY.md`, secao "Atualizacao de seguranca".
+
+## Validacoes
+
+- `sh mvnw clean verify` (container `maven:3.9-eclipse-temurin-21`): 364 testes, 0 falhas, BUILD SUCCESS.
+- Front: lint (0 erros), typecheck, build e 20 testes Vitest aprovados (container `oven/bun:1`).
+
+## Revisao final (N10 e N11)
+
+- N10: PROFESSOR cadastra aluno vinculado a plano ativo, com o valor do plano; nao define valor personalizado, nao altera mensalidade, vencimento ou plano, e nao cria/edita planos. Regra validada antes da criacao da conta Firebase.
+- N11: PROFESSOR ve o preco de inscricao; relatorios e painel de graduacao omitem pagamentos e arrecadacao; relatorio financeiro de graduacao e filtro por `statusPagamento` somente ADMIN.
+- Bypass verificado: HEAD, barra final e verbos nao mapeados nas rotas legadas; filtro como oraculo de pagamento; `academiaId` na URL do QR comparado com a sessao.
+- Fixtures de testes antigos passaram a declarar o perfil ADMIN (`temAcessoFinanceiro() = true`), mantendo a verificacao original.
+- Validacao final: `clean verify` com 373 testes, 0 falhas.
+
+## Regra geral de permissoes (N12-N15)
+
+- PROFESSOR: pedagogico e operacional, sem autonomia financeira (`exigirAcessoFinanceiro`) nem contratual (`exigirGestaoContratual`). Ambos sao ADMIN hoje; permissoes por funcionario no MVP 2.
+- Implementado: vencimento vem do plano (N12); status de inscricao agrupado, filtros e contadores sem situacao financeira, mensagens neutras (N13); inativacao/reativacao so ADMIN (N14); preco de graduacao e de evento so ADMIN (N15); tipo de aluno, modalidades contratadas e cancelamento de evento so ADMIN (regra geral).
+- Migration aditiva `V23__plano_dia_vencimento_padrao.sql` (V22 reservada por `feature/professor-management`).
+- N16 (01/12): estrutura de graduacoes somente ADMIN (`exigirConfiguracaoAcademia`); remocao bloqueada quando ha qualquer referencia historica (`GraduacaoRepository.possuiReferenciasHistoricas`), preservando o historico dos alunos.
+- Validacao: `clean verify` com 385 testes, 0 falhas; ambiente PostgreSQL validado (backend sobe, seed aplica, rota protegida responde 401 sem token).
+
+## Revisao tecnica de 02/12 (revisor independente + verificacao no codigo)
+
+- Corrigidos: A1 (status de evento por PUT/criacao contornava a regra de cancelamento; agora so `TransicaoStatusEventoGraduacao`), A2 (12 endpoints de agenda/aulas expunham `Aluno` com dados financeiros; agora DTOs), A4 (oraculo de vencimento por tentativa; agora valores ignorados e vencimento padrao oculto), A5 (troca de graduacao do item mantinha preco nao definido pelo ADMIN; agora preco padrao da nova e validacao de duplicidade), A10 (legados de aluno com 410 para todos), T1/T2 (testes fracos).
+- Testes de regressao: 6 falhas antes da correcao (log `revisao-02-12-ANTES.log` no relatorio do card), 0 depois; `clean verify` com 393 testes.
+- Registrados no backlog: A3, A6, A7, A8 (bug funcional), A9, A11, T3, EV1.
+
+## Pendencias
+
+- Endpoints de escrita da equipe ainda devolvem entidades (agenda, aulas concretas): card S4.
+- 404 para recurso inexistente e 401 JSON global: card S6.
+- Residual N13: uma acao do professor recusada numa inscricao nao apta revela que ela nao esta apta (sem dizer o motivo).

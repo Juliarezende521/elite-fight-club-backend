@@ -81,6 +81,27 @@ class AvaliacaoGraduacaoServiceTest {
     }
 
     @Test
+    void n13_mensagemParaProfessorNaoRevelaPagamentoPendenteNemExpiracao() {
+        Fixture pendente = fixture(PerfilUsuario.PROFESSOR);
+        pendente.inscricao.setStatus(StatusInscricaoGraduacao.PENDENTE_PAGAMENTO);
+        RuntimeException erro = assertThrows(RuntimeException.class,
+                () -> pendente.service.registrarPresenca(100L, 70L, presenca(StatusPresencaGraduacao.PRESENTE, "")));
+        assertFalse(erro.getMessage().toLowerCase().contains("pagamento"), erro.getMessage());
+
+        Fixture expirada = fixture(PerfilUsuario.PROFESSOR);
+        expirada.inscricao.setStatus(StatusInscricaoGraduacao.EXPIRADA);
+        RuntimeException erroExpirada = assertThrows(RuntimeException.class,
+                () -> expirada.service.registrarPresenca(100L, 70L, presenca(StatusPresencaGraduacao.PRESENTE, "x")));
+        assertFalse(erroExpirada.getMessage().toLowerCase().contains("expirad"), erroExpirada.getMessage());
+
+        Fixture admin = fixture(PerfilUsuario.ADMIN);
+        admin.inscricao.setStatus(StatusInscricaoGraduacao.PENDENTE_PAGAMENTO);
+        RuntimeException erroAdmin = assertThrows(RuntimeException.class,
+                () -> admin.service.registrarPresenca(100L, 70L, presenca(StatusPresencaGraduacao.PRESENTE, "")));
+        assertTrue(erroAdmin.getMessage().contains("pagamento pendente"), erroAdmin.getMessage());
+    }
+
+    @Test
     void inscricaoGratuitaConfirmadaPodeAvaliar() {
         Fixture fx = fixture(PerfilUsuario.PROFESSOR);
         fx.inscricao.setValor(BigDecimal.ZERO);
@@ -242,6 +263,8 @@ class AvaliacaoGraduacaoServiceTest {
         NotificacaoService notificacaoService = mock(NotificacaoService.class);
         CertificadoGraduacaoService certificadoGraduacaoService = mock(CertificadoGraduacaoService.class);
         PermissaoService permissaoService = mock(PermissaoService.class);
+        // O fixture recebe o perfil: só ADMIN tem acesso financeiro (DN5/N11/N13).
+        when(permissaoService.temAcessoFinanceiro()).thenReturn(perfil == PerfilUsuario.ADMIN);
         Clock clock = Clock.fixed(HOJE.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant(), ZoneId.systemDefault());
 
         Academia academia = academia();

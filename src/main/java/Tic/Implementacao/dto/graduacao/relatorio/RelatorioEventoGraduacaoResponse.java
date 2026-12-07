@@ -108,4 +108,19 @@ public class RelatorioEventoGraduacaoResponse {
     public BigDecimal getValoresEstornados() { return valoresEstornados; }
     public IndicadoresEventoGraduacaoResponse getIndicadores() { return indicadores; }
     public List<RelatorioPrajiedEventoResponse> getPorPrajied() { return porPrajied; }
+
+    /** N11: cópia para quem não tem acesso financeiro. Mantém preços do evento; remove pagamentos e arrecadação. */
+    private static Integer somar(Integer a, Integer b) {
+        return (a == null ? 0 : a) + (b == null ? 0 : b);
+    }
+
+    public RelatorioEventoGraduacaoResponse semDadosFinanceiros() {
+        return new RelatorioEventoGraduacaoResponse(eventoId, titulo, dataEvento, local, status, totalConvidados,
+                convitesPendentes, convitesAceitos, convitesRecusados, totalInscritos, null, null,
+                // N13: expiradas (não pagaram no prazo) somadas às canceladas, como "encerradas", sem o motivo.
+                somar(inscricoesCanceladas, inscricoesExpiradas), null, presentes, ausentes, avaliacoesPendentes, aprovados,
+                reprovados, promovidos, aprovadosNaoPromovidos, null, null, null, null, null,
+                indicadores == null ? null : indicadores.semDadosFinanceiros(),
+                porPrajied == null ? null : porPrajied.stream().map(RelatorioPrajiedEventoResponse::semDadosFinanceiros).toList());
+    }
 }

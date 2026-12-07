@@ -71,6 +71,8 @@ public class PagamentoService {
     }
 
     public List<Pagamento> listarPorFatura(Long faturaId) {
+        Fatura fatura = faturaService.buscarPorId(faturaId);
+        permissaoService.exigirAcessoFinanceiroOuProprioAluno(fatura.getAluno().getId());
         return repository.findByAcademiaIdAndFaturaId(permissaoService.academiaAtualId(), faturaId);
     }
 
@@ -79,6 +81,7 @@ public class PagamentoService {
         Object lock = locksPorFatura.computeIfAbsent(faturaId, ignored -> new Object());
         synchronized (lock) {
             Fatura fatura = faturaService.buscarPorId(faturaId);
+            permissaoService.exigirAcessoFinanceiroOuProprioAluno(fatura.getAluno().getId());
             validarFaturaPermitePix(fatura);
 
             Pagamento existente = buscarPixPendenteValido(fatura);

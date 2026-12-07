@@ -87,6 +87,7 @@ public class AgendaService {
     }
 
     public List<ItemAgendaProfessorResponse> listarAgendaProfessorPorData(Long professorId, LocalDate data) {
+        permissaoService.exigirAdminOuProfessor();
         Long academiaId = permissaoService.academiaAtualId();
         buscarProfessor(professorId, academiaId);
         DayOfWeek diaSemana = data.getDayOfWeek();

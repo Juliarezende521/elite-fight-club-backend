@@ -44,6 +44,9 @@ public class ModalidadeService {
     @Transactional
     public Modalidade salvar(Modalidade modalidade) {
         permissaoService.exigirAdmin();
+        // Criação sempre gera registro novo: um "id" no corpo não pode sobrescrever modalidade existente
+        // (inclusive de outra academia).
+        modalidade.setId(null);
         modalidade.setAcademia(permissaoService.academiaAtual());
         return repository.save(modalidade);
     }

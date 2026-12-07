@@ -49,7 +49,7 @@ public class RelatorioFinanceiroService {
     public RelatorioFinanceiroMensalResponse gerarMensal(Integer ano, Integer mes, StatusFatura statusFatura,
                                                           TipoPlano tipoPlano, MetodoPagamento metodoPagamento,
                                                           Long alunoId, Boolean somenteInadimplentes) {
-        permissaoService.exigirAdminOuProfessor();
+        permissaoService.exigirAcessoFinanceiro();
         Periodo periodo = periodo(ano, mes);
         Long academiaId = permissaoService.academiaAtualId();
         LocalDate hoje = LocalDate.now(clock);
@@ -101,7 +101,7 @@ public class RelatorioFinanceiroService {
 
     @Transactional(readOnly = true)
     public List<AlunoInadimplenteResponse> listarInadimplencia(LocalDate dataReferencia) {
-        permissaoService.exigirAdminOuProfessor();
+        permissaoService.exigirAcessoFinanceiro();
         Long academiaId = permissaoService.academiaAtualId();
         LocalDate referencia = dataReferencia == null ? LocalDate.now(clock) : dataReferencia;
         List<Fatura> faturas = faturaRepository.findPossiveisVencidasAntesDe(academiaId, referencia);
@@ -145,7 +145,7 @@ public class RelatorioFinanceiroService {
     public RelatorioFinanceiroAnualResponse gerarAnual(Integer ano, TipoPlano tipoPlano,
                                                         MetodoPagamento metodoPagamento, Long alunoId,
                                                         Integer limiteInadimplentes) {
-        permissaoService.exigirAdminOuProfessor();
+        permissaoService.exigirAcessoFinanceiro();
         if (ano == null || ano < 2000 || ano > 2100) {
             throw new RuntimeException("Ano válido é obrigatório");
         }

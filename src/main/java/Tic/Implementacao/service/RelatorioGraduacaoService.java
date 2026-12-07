@@ -60,16 +60,25 @@ public class RelatorioGraduacaoService {
         permissaoService.exigirAdminOuProfessor();
         EventoGraduacao evento = buscarEvento(eventoId);
         DadosRelatorio dados = carregarDados(List.of(evento));
-        return resumoEvento(evento, dados);
+        RelatorioEventoGraduacaoResponse relatorio = resumoEvento(evento, dados);
+        // N11: sem pagamentos, pendências e arrecadação para quem não tem acesso financeiro.
+        return permissaoService.temAcessoFinanceiro() ? relatorio : relatorio.semDadosFinanceiros();
     }
 
     @Transactional(readOnly = true)
     public List<RelatorioParticipanteGraduacaoResponse> listarParticipantes(
             Long eventoId, FiltroRelatorioParticipanteGraduacao filtro) {
         permissaoService.exigirAdminOuProfessor();
+        if (filtro != null && (filtro.getStatusPagamento() != null
+                || (filtro.getStatusInscricao() != null && filtro.getStatusInscricao().revelaSituacaoFinanceira()))) {
+            // N11: filtrar por pagamento revelaria quem pagou, mesmo com o campo oculto na resposta.
+            permissaoService.exigirAcessoFinanceiro();
+        }
         EventoGraduacao evento = buscarEvento(eventoId);
         DadosRelatorio dados = carregarDados(List.of(evento));
-        return participantes(evento, dados, filtro);
+        List<RelatorioParticipanteGraduacaoResponse> lista = participantes(evento, dados, filtro);
+        return permissaoService.temAcessoFinanceiro() ? lista
+                : lista.stream().map(RelatorioParticipanteGraduacaoResponse::semDadosFinanceiros).toList();
     }
 
     @Transactional(readOnly = true)
@@ -94,7 +103,7 @@ public class RelatorioGraduacaoService {
                 .map(evento -> resumoPeriodoEvento(evento, dados, graduacaoId))
                 .toList();
 
-        return new RelatorioGraduacoesPeriodoResponse(
+        RelatorioGraduacoesPeriodoResponse relatorio = new RelatorioGraduacoesPeriodoResponse(
                 periodo.inicio(),
                 periodo.fim(),
                 resumos.size(),
@@ -111,12 +120,13 @@ public class RelatorioGraduacaoService {
                 somaBig(resumos, ResumoEventoGraduacaoRelatorioResponse::getReceitaLiquida),
                 resumos
         );
+        return permissaoService.temAcessoFinanceiro() ? relatorio : relatorio.semDadosFinanceiros();
     }
 
     @Transactional(readOnly = true)
     public RelatorioFinanceiroGraduacaoResponse gerarRelatorioFinanceiro(LocalDate inicio, LocalDate fim,
                                                                          Long eventoId, Long graduacaoId) {
-        permissaoService.exigirAdminOuProfessor();
+        permissaoService.exigirAcessoFinanceiro(); // N11: arrecadação de eventos é financeiro administrativo
         Periodo periodo = normalizarPeriodo(inicio, fim);
         List<EventoGraduacao> eventos = eventoRepository.buscarParaRelatorio(
                 permissaoService.academiaAtualId(), periodo.inicio(), periodo.fim(), eventoId, null);

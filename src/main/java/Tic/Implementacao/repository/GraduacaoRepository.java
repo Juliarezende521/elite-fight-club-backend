@@ -12,6 +12,26 @@ import java.util.Collection;
 
 public interface GraduacaoRepository extends JpaRepository<Graduacao, Long> {
 
+    /**
+     * N16: true quando a graduação aparece em qualquer registro histórico ou operacional.
+     * Nesses casos ela não pode ser apagada (apenas desativada), para não comprometer o histórico dos alunos.
+     */
+    @Query("""
+            select case when (
+                exists (select 1 from Aluno a where a.graduacao.id = :id)
+                or exists (select 1 from HistoricoGraduacao h where h.graduacaoAnterior.id = :id or h.novaGraduacao.id = :id)
+                or exists (select 1 from AvaliacaoGraduacao av where av.graduacaoAtual.id = :id or av.graduacaoDestino.id = :id)
+                or exists (select 1 from CertificadoGraduacao c where c.graduacaoAnterior.id = :id or c.graduacaoNova.id = :id)
+                or exists (select 1 from ConviteGraduacao cv where cv.graduacaoAtual.id = :id or cv.graduacaoDestino.id = :id)
+                or exists (select 1 from InscricaoGraduacao i where i.graduacaoDestino.id = :id)
+                or exists (select 1 from EventoGraduacaoPrajied ep where ep.graduacaoDestino.id = :id)
+                or exists (select 1 from Evolucao e where e.graduacao.id = :id)
+            ) then true else false end
+            from Graduacao g where g.id = :id
+            """)
+    boolean possuiReferenciasHistoricas(@Param("id") Long id);
+
+
     List<Graduacao> findByAtivaTrueOrderByOrdemAsc();
 
     List<Graduacao> findByAcademiaIdOrderByOrdemAsc(Long academiaId);
